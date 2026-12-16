@@ -1,0 +1,34 @@
+<Project>
+
+  <!--
+    Ürün kimliği ve sürüm TEK YERDEN yönetilir. Kod, ekran ve simülatör bu değerleri derlenmiş
+    derlemeden (assembly) okur; başka bir yerde elle yazılmaz.
+
+    Sürüm artırmak için:  pwsh scripts/Set-Version.ps1 1.0.1
+    (Bu dosyayı, kod başlıklarını ve README'yi birlikte günceller. CHANGELOG.md'ye notu siz ekleyin.)
+  -->
+  <PropertyGroup>
+    <Version>1.0.3</Version>
+    <Product>Payera ASK Örnek Harici Satış Uygulaması</Product>
+    <Company>PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.</Company>
+    <Authors>PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.</Authors>
+    <Copyright>© 2026 PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.</Copyright>
+    <!--
+      Sürümlerin yayımlandığı GitHub deposu. Örnek uygulama yeni sürümü burada arar (ProductInfo.RepositoryUrl),
+      scripts/Release.ps1 buraya yayımlar. Derleme bu adresi derlemeye (assembly) ve NuGet paketine kendiliğinden yazar.
+    -->
+    <RepositoryUrl>https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app</RepositoryUrl>
+    <!-- Sürüm metni "1.0.0" olarak kalsın; git özeti (+abc123) eklenmesin. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- Bütün projelerde ortak derleme ayarları. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+
+</Project>

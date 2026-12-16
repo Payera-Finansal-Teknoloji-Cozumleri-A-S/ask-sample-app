@@ -1,0 +1,202 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+             x:Class="Payera.Ask.SampleApp.Views.PaymentView"
+             x:DataType="vm:PaymentViewModel">
+
+  <!--
+    İşlem formu. TechPOS'un ödeme metotlarını karşılar. Enter ana düğmeyi çalıştırır.
+    Alanlar kayar; ana düğme ve sonuç bildirimi altta sabittir, kasiyer onları her zaman görür.
+  -->
+  <DockPanel>
+
+    <!-- Ana düğme ve bildirim -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="12" MaxWidth="600" HorizontalAlignment="Stretch" Margin="0,16,12,0">
+      <Button Classes="accent primary" Content="{Binding StartLabel}" Command="{Binding StartCommand}"
+              IsDefault="True" MinHeight="48" FontSize="15" />
+
+      <!-- Uyarı: ret, kopan bağlantı, bulunamadı -->
+      <Border Classes="callout" DataContext="{Binding Notice}"
+              IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"
+              Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" x:DataType="vm:Notice">
+          <StackPanel Spacing="3" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}"
+                       Foreground="{DynamicResource Muted}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="secondary" Content="Sonucu getir" VerticalAlignment="Center"
+                  IsVisible="{Binding ShowRecover}"
+                  Command="{Binding $parent[UserControl].((vm:PaymentViewModel)DataContext).RecoverCommand}" />
+        </Grid>
+      </Border>
+
+      <TextBlock Classes="hint" IsVisible="{Binding IsSimulator}"
+                 Text="Simülatörde sonucu kuruş belirler: ,51 red, ,52 zaman aşımı, ,53 vazgeçme, ,54 belirsiz. Diğerleri onaylanır." />
+    </StackPanel>
+
+  <ScrollViewer>
+    <StackPanel Spacing="18" MaxWidth="600" HorizontalAlignment="Stretch" Margin="0,0,12,0">
+
+      <!-- İşlem türü -->
+      <Border Background="{DynamicResource Sunken}" CornerRadius="7" Padding="3" Classes.locked="{Binding IsBusy}">
+        <UniformGrid Columns="5">
+          <RadioButton Theme="{StaticResource Segment}" GroupName="Mode" Content="Satış" IsChecked="{Binding IsSale}" IsEnabled="{Binding CanSale}" />
+          <RadioButton Theme="{StaticResource Segment}" GroupName="Mode" Content="Ön provizyon" IsChecked="{Binding IsPreAuth}" IsEnabled="{Binding CanPreAuth}" />
+          <RadioButton Theme="{StaticResource Segment}" GroupName="Mode" Content="İptal" IsChecked="{Binding IsVoid}" IsEnabled="{Binding CanVoid}" />
+          <RadioButton Theme="{StaticResource Segment}" GroupName="Mode" Content="İade" IsChecked="{Binding IsRefund}" IsEnabled="{Binding CanRefund}" />
+          <RadioButton Theme="{StaticResource Segment}" GroupName="Mode" Content="Sorgu" IsChecked="{Binding IsQuery}" />
+        </UniformGrid>
+      </Border>
+
+      <StackPanel Spacing="16" Classes.locked="{Binding IsBusy}">
+
+        <!-- Satış türü (TechPOS SaleType) -->
+        <StackPanel IsVisible="{Binding IsSale}">
+          <TextBlock Classes="label" Text="Satış türü" />
+          <ComboBox AutomationProperties.Name="Satış türü" ItemsSource="{Binding SaleTypes}"
+                    SelectedItem="{Binding SelectedSaleType}" MinWidth="280" />
+        </StackPanel>
+
+        <!-- Ön provizyon adımı -->
+        <StackPanel Spacing="6" IsVisible="{Binding IsPreAuth}">
+          <Border Background="{DynamicResource Sunken}" CornerRadius="7" Padding="3" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton Theme="{StaticResource Segment}" GroupName="PreAuth" Content="Aç" MinWidth="90" IsChecked="{Binding IsPreAuthOpen}" IsEnabled="{Binding CanPreAuthOpen}" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="PreAuth" Content="Kapat" MinWidth="90" IsChecked="{Binding IsPreAuthClose}" IsEnabled="{Binding CanPreAuthClose}" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="PreAuth" Content="Batch dışı iptal" IsChecked="{Binding IsPreAuthCancel}" IsEnabled="{Binding CanPreAuthCancel}" />
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="hint" IsVisible="{Binding IsPreAuthOpen}" Text="Tutar karttan bloke edilir, çekilmez." />
+          <TextBlock Classes="hint" IsVisible="{Binding IsPreAuthClose}" Text="Bloke edilen tutar ya da daha azı çekilir." />
+          <TextBlock Classes="hint" IsVisible="{Binding IsPreAuthCancel}"
+                     Text="Gün sonu alınmış ön provizyon içindir. Açık batch'tekini İptal sekmesinden iptal edin." />
+        </StackPanel>
+
+        <!-- Tutar -->
+        <Grid ColumnDefinitions="*,170" ColumnSpacing="12" IsVisible="{Binding HasAmount}">
+          <StackPanel>
+            <TextBlock Classes="label" Text="Tutar" />
+            <Border Background="{DynamicResource TextControlBackground}" BorderBrush="{DynamicResource TextControlBorderBrush}"
+                    BorderThickness="1" CornerRadius="6">
+              <Grid ColumnDefinitions="*,Auto">
+                <NumericUpDown AutomationProperties.Name="Tutar" Value="{Binding Amount}" FormatString="N2"
+                               Minimum="0" Increment="1" ShowButtonSpinner="False"
+                               TextAlignment="Right" FontSize="30" FontWeight="SemiBold"
+                               BorderThickness="0" Background="Transparent" MinHeight="58" />
+                <TextBlock Grid.Column="1" Text="TL" FontSize="18" FontWeight="Medium"
+                           Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="2,4,16,0" />
+              </Grid>
+            </Border>
+          </StackPanel>
+          <StackPanel Grid.Column="1" IsVisible="{Binding IsSale}">
+            <StackPanel IsVisible="{Binding HasInstallment}">
+              <TextBlock Classes="label" Text="Taksit" />
+              <ComboBox AutomationProperties.Name="Taksit" ItemsSource="{Binding Installments}"
+                        SelectedItem="{Binding SelectedInstallment}" HorizontalAlignment="Stretch"
+                        MinHeight="60" FontSize="16" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <!-- Asıl işlem: iptal, iade, ön provizyon kapama ve iptali -->
+        <StackPanel Spacing="6" IsVisible="{Binding NeedsOriginal}">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <StackPanel>
+              <TextBlock Classes="label" Text="{Binding OriginalLabel}" />
+              <TextBox AutomationProperties.Name="Asıl referans" Classes="mono" Text="{Binding OriginalReference}"
+                       PlaceholderText="Son işlemlerden de seçebilirsiniz" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <TextBlock Classes="label" Text="ya da TechPOS'taki RRN / işlem no" />
+              <TextBox AutomationProperties.Name="RRN veya işlem no" Classes="mono" Text="{Binding PosNumber}"
+                       PlaceholderText="ASK'tan geçmemiş işlem için" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="hint" IsVisible="{Binding IsVoid}" Text="Gün sonu alınmamış işlemler iptal edilir. Tutar asıl işlemden alınır." />
+          <TextBlock Classes="hint" IsVisible="{Binding IsRefund}" Text="İkisi de boşsa eşleniksiz iade yapılır." />
+        </StackPanel>
+
+        <!-- Sorgu: ASK'daki sonuç (RESULT) ya da TechPOS'taki işlem (CHECK_TRANSACTION) -->
+        <StackPanel Spacing="8" IsVisible="{Binding IsQuery}">
+          <Border Background="{DynamicResource Sunken}" CornerRadius="7" Padding="3" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton Theme="{StaticResource Segment}" GroupName="Query" Content="Sonuç" IsChecked="{Binding IsQueryResult}" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="Query" Content="TechPOS'ta, referansla" IsChecked="{Binding IsQueryPosReference}" IsEnabled="{Binding CanQueryAtPos}" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="Query" Content="RRN / işlem no ile" IsChecked="{Binding IsQueryPosNumber}" IsEnabled="{Binding CanQueryAtPos}" />
+            </StackPanel>
+          </Border>
+          <TextBox AutomationProperties.Name="Sorgu" Classes="mono" Text="{Binding QueryReference}" />
+          <TextBlock Classes="hint" IsVisible="{Binding IsQueryResult}"
+                     Text="ASK'tan geçen işlemin sonucu, referans no ile. İşlem sürüyorsa bitmesi birkaç saniye beklenir. Bağlantı işlem sırasında koptuysa sonucu buradan alın." />
+          <TextBlock Classes="hint" IsVisible="{Binding IsQueryPosReference}"
+                     Text="ASK'tan geçen işlemi TechPOS'a sorar; TechPOS numarasını cihaz bulur." />
+          <TextBlock Classes="hint" IsVisible="{Binding IsQueryPosNumber}"
+                     Text="Fişten okunan numarayla TechPOS'taki herhangi bir işlem; cihaz menüsünden yapılanlar dahil." />
+        </StackPanel>
+
+        <!-- Ödeme türlerinin ortak alanları -->
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding IsPayment}">
+          <StackPanel>
+            <TextBlock Classes="label" Text="Referans no" />
+            <TextBox AutomationProperties.Name="Referans no" Classes="mono" Text="{Binding Reference}">
+              <TextBox.InnerRightContent>
+                <Button Classes="link" Content="Yenile" Margin="0,0,10,0" FontSize="12" FontFamily="{StaticResource Sans}"
+                        Command="{Binding RenewReferenceCommand}" ToolTip.Tip="Yeni referans no üret" />
+              </TextBox.InnerRightContent>
+            </TextBox>
+            <TextBlock Classes="hint" Margin="0,6,0,0" Text="Fiş ya da sipariş no. Tekrar denerken değiştirmeyin." />
+          </StackPanel>
+          <StackPanel Grid.Column="1">
+            <TextBlock Classes="label" Text="Açıklama" />
+            <TextBox AutomationProperties.Name="Açıklama" Text="{Binding Description}" MaxLength="{Binding DescriptionLimit}"
+                     PlaceholderText="İsteğe bağlı, en fazla 120 karakter" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Ek alanlar: banka, kart bekleme süresi, kayıt verisi ve adisyon (TechPOS: acquirerId, zNo, rNo, invoiceNo) -->
+        <Expander Header="Banka, süre ve adisyon bilgileri" IsVisible="{Binding IsPayment}" HorizontalAlignment="Stretch">
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12" Margin="0,4">
+            <StackPanel>
+              <TextBlock Classes="label" Text="Banka" />
+              <ComboBox AutomationProperties.Name="Banka" ItemsSource="{Binding Banks}" SelectedItem="{Binding SelectedBank}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <TextBlock Classes="label" Text="Kart bekleme süresi (sn)" />
+              <TextBox AutomationProperties.Name="Kart bekleme süresi" Text="{Binding CardTimeout}"
+                       PlaceholderText="Boşsa TSM'deki süre" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.ColumnSpan="2">
+              <TextBlock Classes="label" Text="Kayıt verisi (Metadata, JSON nesnesi)" />
+              <TextBox AutomationProperties.Name="Metadata" Classes="mono" Text="{Binding MetadataText}"
+                       PlaceholderText='{}{"Kasa":"1","Kasiyer":"Ayşe"}' />
+              <TextBlock Classes="hint" Margin="0,6,0,0"
+                         Text="İşlem kaydına yazılır, en fazla 2048 bayt. Kart verisi ya da kişisel veri koymayın." />
+            </StackPanel>
+            <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,*,*" ColumnSpacing="12">
+              <StackPanel>
+                <TextBlock Classes="label" Text="Z no" />
+                <TextBox AutomationProperties.Name="Z no" Text="{Binding ZNo}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1">
+                <TextBlock Classes="label" Text="Fiş no" />
+                <TextBox AutomationProperties.Name="Fiş no" Text="{Binding RNo}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Classes="label" Text="Fatura no" />
+                <TextBox AutomationProperties.Name="Fatura no" Text="{Binding InvoiceNo}" />
+              </StackPanel>
+            </Grid>
+          </Grid>
+        </Expander>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+  </DockPanel>
+</UserControl>

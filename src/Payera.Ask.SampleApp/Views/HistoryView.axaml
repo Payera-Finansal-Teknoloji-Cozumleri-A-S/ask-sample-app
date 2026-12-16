@@ -1,0 +1,72 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+             x:Class="Payera.Ask.SampleApp.Views.HistoryView"
+             x:DataType="vm:HistoryViewModel">
+
+  <!-- Son işlemler tablosu. Onaylı satış satırından iptal ya da iade başlatılır. -->
+  <UserControl.Styles>
+    <Style Selector="Grid.row > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.head > TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource Faint}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+    <!-- Başlık satırı. Sütun genişlikleri satırlarla aynıdır. -->
+    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,1" Background="{DynamicResource Canvas}" Padding="24,7">
+      <Grid Classes="head" ColumnDefinitions="76,124,120,120,92,*,Auto" ColumnSpacing="12">
+        <TextBlock Text="Saat" />
+        <TextBlock Grid.Column="1" Text="İşlem" />
+        <TextBlock Grid.Column="2" Text="Tutar" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="3" Text="Sonuç" />
+        <TextBlock Grid.Column="4" Text="Onay kodu" />
+        <TextBlock Grid.Column="5" Text="Referans no" />
+        <Button Grid.Column="6" Classes="link" Content="Listeyi temizle" FontSize="12"
+                Command="{Binding ClearCommand}" IsVisible="{Binding !IsEmpty}" />
+      </Grid>
+    </Border>
+
+    <TextBlock Grid.Row="1" Classes="hint" Margin="24,16" IsVisible="{Binding IsEmpty}"
+               Text="Henüz işlem yok. Sonuçlanan işlemler burada listelenir." />
+
+    <ScrollViewer Grid.Row="1">
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HistoryItem">
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="24,9">
+              <Grid Classes="row" ColumnDefinitions="76,124,120,120,92,*,Auto" ColumnSpacing="12">
+                <TextBlock Text="{Binding Time}" Classes="key" />
+                <TextBlock Grid.Column="1" Text="{Binding Operation}" />
+                <TextBlock Grid.Column="2" Text="{Binding Amount}" FontWeight="Medium" HorizontalAlignment="Right" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                  <Ellipse Classes="dot" Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}" />
+                  <TextBlock Text="{Binding Status}" FontWeight="Medium"
+                             Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}" />
+                </StackPanel>
+                <SelectableTextBlock Grid.Column="4" Classes="mono" Text="{Binding AuthCode}" VerticalAlignment="Center" />
+                <SelectableTextBlock Grid.Column="5" Classes="mono" Text="{Binding Reference}"
+                                     Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                  <Button Classes="link" Content="Kapat" Command="{Binding CloseCommand}" IsVisible="{Binding CanClose}" />
+                  <Button Classes="link" Content="İptal et" Command="{Binding VoidCommand}" IsVisible="{Binding CanVoid}" />
+                  <Button Classes="link" Content="İade et" Command="{Binding RefundCommand}" IsVisible="{Binding CanRefund}" />
+                  <Button Classes="link" Content="Sorgula" Command="{Binding QueryCommand}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

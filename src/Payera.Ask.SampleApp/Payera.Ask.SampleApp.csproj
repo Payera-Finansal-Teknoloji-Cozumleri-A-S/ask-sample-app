@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Örnek Harici Satış Uygulaması (HSU). Windows, macOS ve Linux'ta çalışır (Avalonia).
+    Cihazla konuşan bütün kod Payera.Ask.Client kütüphanesindedir; bu proje yalnızca arayüzdür.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Payera.Ask.SampleApp</RootNamespace>
+    <AssemblyName>AskSampleApp</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>Assets/app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!--
+    Tek dosya yayını (scripts/Publish.ps1 kullanır): .NET kurulu olmayan bilgisayarda çift tıklayınca çalışır.
+    Avalonia'nın yerel kütüphaneleri (Skia, HarfBuzz) exe'nin içine gömülür.
+  -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- Kaydedilen lisans anahtarı Windows'ta kullanıcı hesabına bağlı şifrelenir (DPAPI). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Payera.Ask.Client\Payera.Ask.Client.csproj" />
+  </ItemGroup>
+
+</Project>

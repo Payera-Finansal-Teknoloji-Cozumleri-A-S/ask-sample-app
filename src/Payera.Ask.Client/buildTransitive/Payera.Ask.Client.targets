@@ -1,0 +1,4 @@
+<Project>
+  <!-- Paketi dolaylı kullanan projeler için: adb kopyalama kuralı build klasöründedir (adb pakette tek kopya durur). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\build\Payera.Ask.Client.targets" />
+</Project>

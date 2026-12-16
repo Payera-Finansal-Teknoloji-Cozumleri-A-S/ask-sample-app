@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!--
+      .NET 10 SDK'daki "dotnet test" (Microsoft.Testing.Platform) el sıkışması, test uygulamasının derleme
+      bilgisinde çok sayıda Türkçe karakter olunca çöküyor ("önceki el sıkışma ile eşleşmeyen..." hatası).
+      Yalnızca test projesinde ASCII ad kullanılır; kütüphane ve uygulama gerçek şirket adını taşır.
+    -->
+    <Company>PAYERA</Company>
+    <Product>Payera ASK Client Tests</Product>
+    <Copyright>PAYERA</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Payera.Ask.Client\Payera.Ask.Client.csproj" />
+    <ProjectReference Include="..\..\tools\Payera.Ask.Simulator\Payera.Ask.Simulator.csproj" />
+  </ItemGroup>
+
+</Project>

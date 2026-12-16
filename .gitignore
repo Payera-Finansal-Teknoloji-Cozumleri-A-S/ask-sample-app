@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+publish/
+
+# scripts/Publish.ps1 çıktısı; depoya eklenmez.
+dist/

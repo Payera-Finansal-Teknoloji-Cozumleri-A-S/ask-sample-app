@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- En kısa entegrasyon örneği: arayüz yok, yalnızca kütüphane. Kendi projenize buradan başlayın. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Aynı kod .NET 8 ve .NET Framework 4.8 için derlenir: kütüphane .NET Standard 2.0'ı da hedefler. -->
+    <TargetFrameworks>net8.0;net48</TargetFrameworks>
+    <RootNamespace>Payera.Ask.QuickStart</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Payera.Ask.Client\Payera.Ask.Client.csproj" />
+  </ItemGroup>
+
+</Project>

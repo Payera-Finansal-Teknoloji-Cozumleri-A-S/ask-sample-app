@@ -1,0 +1,135 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+             x:Class="Payera.Ask.SampleApp.Views.WireLogView"
+             x:DataType="vm:WireLogViewModel">
+
+  <!-- Cihaza giden ve gelen ham JSON. Lisans anahtarı maskelenir. En yeni mesaj en üstte. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.direction">
+      <Setter Property="Foreground" Value="{DynamicResource Ok}" />
+    </Style>
+    <Style Selector="TextBlock.direction.sent">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <!-- Satır kopyalama düğmesi yalnızca fare satırın üstündeyken belirir. -->
+    <Style Selector="Grid.entry Button.rowcopy">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Grid.entry:pointerover Button.rowcopy, Button.rowcopy:focus-visible">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Grid.entry:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+    <!-- Araç çubuğu: arama, filtreler, kopyala / kaydet / temizle -->
+    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,1" Background="{DynamicResource Canvas}" Padding="24,6">
+      <Grid ColumnDefinitions="240,Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="14">
+        <TextBox Text="{Binding Filter}" PlaceholderText="Tür, mesaj no ya da içerik ara" FontSize="12"
+                 MinHeight="30" Padding="8,0" VerticalContentAlignment="Center"
+                 AutomationProperties.Name="Mesajlarda ara">
+          <TextBox.InnerLeftContent>
+            <PathIcon Classes="small" Data="{StaticResource Icon.Search}" Margin="8,0,0,0"
+                      Foreground="{DynamicResource Faint}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+        <CheckBox Grid.Column="1" Content="Ping'ler" IsChecked="{Binding ShowHeartbeats}"
+                  FontSize="12" MinHeight="0" Padding="6,0,0,0" VerticalAlignment="Center"
+                  ToolTip.Tip="30 saniyede bir giden PING / PONG mesajlarını da göster" />
+        <CheckBox Grid.Column="2" Content="Biçimli JSON" IsChecked="{Binding IsPretty}"
+                  FontSize="12" MinHeight="0" Padding="6,0,0,0" VerticalAlignment="Center"
+                  ToolTip.Tip="Mesajları girintili göster; tek mesaj kopyalanırken de bu biçim kullanılır" />
+        <CheckBox Grid.Column="3" Content="En yeni üstte" IsChecked="{Binding NewestFirst}"
+                  FontSize="12" MinHeight="0" Padding="6,0,0,0" VerticalAlignment="Center"
+                  ToolTip.Tip="Kapalıyken (varsayılan) mesajlar oluş sırasıyla: istek, ara aşamalar ve sonuç alt alta" />
+
+        <!-- Geri bildirim, yoksa mesaj sayısı -->
+        <TextBlock Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12"
+                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Ok}" FontWeight="Medium"
+                   Text="{Binding Notice}" ToolTip.Tip="{Binding Notice}"
+                   IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Grid.Column="4" Classes="hint" VerticalAlignment="Center" HorizontalAlignment="Right"
+                   Text="{Binding CountText}"
+                   IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+
+        <Button Grid.Column="5" Classes="secondary tool" Command="{Binding CopyAllCommand}"
+                ToolTip.Tip="Görünen mesajları eskiden yeniye, okunur metin olarak panoya kopyalar">
+          <StackPanel Classes="iconText">
+            <PathIcon Classes="small" Data="{StaticResource Icon.Copy}" />
+            <TextBlock Text="Kopyala" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="6" Classes="secondary tool" Command="{Binding ExportCommand}"
+                ToolTip.Tip="Görünen mesajları dosyaya kaydeder: JSON Lines (.jsonl) ya da metin (.txt)">
+          <StackPanel Classes="iconText">
+            <PathIcon Classes="small" Data="{StaticResource Icon.Save}" />
+            <TextBlock Text="Kaydet" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="7" Classes="link" Content="Temizle" FontSize="12" Command="{Binding ClearCommand}"
+                VerticalAlignment="Center" ToolTip.Tip="Günlüğü boşaltır" />
+      </Grid>
+    </Border>
+
+    <TextBlock Grid.Row="1" Classes="hint" Margin="24,16" IsVisible="{Binding IsEmpty}"
+               Text="Bağlanınca mesajlar burada görünür." />
+    <TextBlock Grid.Row="1" Classes="hint" Margin="24,16" IsVisible="{Binding NothingMatches}"
+               Text="Aramaya uyan mesaj yok." />
+
+    <ScrollViewer x:Name="Scroller" Grid.Row="1" IsVisible="{Binding HasEntries}">
+      <ItemsControl x:Name="Log" ItemsSource="{Binding Entries}" Margin="14,4,8,10">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:WireLogEntry">
+            <Grid Classes="entry" ColumnDefinitions="96,52,150,64,*,Auto" ColumnSpacing="12"
+                  Background="Transparent" Margin="0,1">
+              <TextBlock Classes="mono key" FontSize="12" Text="{Binding Time}" Margin="10,5,0,5" />
+              <TextBlock Grid.Column="1" Classes="direction" Classes.sent="{Binding IsSent}"
+                         Text="{Binding Direction}" FontSize="12" FontWeight="SemiBold" Margin="0,5" />
+              <StackPanel Grid.Column="2" Margin="0,5">
+                <TextBlock Classes="mono" FontSize="12" Text="{Binding Type}" FontWeight="Medium" />
+                <TextBlock Classes="mono" FontSize="11" Text="{Binding MessageIdText}"
+                           Foreground="{DynamicResource Faint}" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding MessageId}" />
+              </StackPanel>
+              <TextBlock Grid.Column="3" Classes="mono" FontSize="11" Text="{Binding Latency}" Margin="0,5"
+                         Foreground="{DynamicResource Faint}" HorizontalAlignment="Right"
+                         ToolTip.Tip="Aynı mesaj numarasıyla giden istekten bu yana geçen süre" />
+              <Panel Grid.Column="4" Margin="0,5">
+                <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding Json}" TextWrapping="Wrap"
+                                     Foreground="{DynamicResource Muted}"
+                                     IsVisible="{Binding !#Log.((vm:WireLogViewModel)DataContext).IsPretty}" />
+                <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding PrettyJson}" TextWrapping="Wrap"
+                                     Foreground="{DynamicResource Muted}"
+                                     IsVisible="{Binding #Log.((vm:WireLogViewModel)DataContext).IsPretty}" />
+              </Panel>
+              <Button Grid.Column="5" Classes="secondary tool rowcopy" VerticalAlignment="Top" Margin="0,2,6,0"
+                      Padding="7,0" Command="{Binding #Log.((vm:WireLogViewModel)DataContext).CopyEntryCommand}"
+                      CommandParameter="{Binding}" ToolTip.Tip="Bu mesajın JSON'unu kopyala"
+                      AutomationProperties.Name="Mesajı kopyala">
+                <PathIcon Classes="small" Data="{StaticResource Icon.Copy}" />
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

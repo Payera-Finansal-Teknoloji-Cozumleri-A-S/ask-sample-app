@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Örnek uygulamanın arayüzden bağımsız kısımlarının testleri: yeni sürüm denetimi, sürüm notu, güncelleme kurulumu. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- Şirket adındaki Türkçe karakterler "dotnet test" el sıkışmasını bozuyor; bkz. Payera.Ask.Client.Tests.csproj. -->
+    <Company>PAYERA</Company>
+    <Product>Payera ASK Sample App Tests</Product>
+    <Copyright>PAYERA</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Payera.Ask.SampleApp\Payera.Ask.SampleApp.csproj" />
+  </ItemGroup>
+
+</Project>

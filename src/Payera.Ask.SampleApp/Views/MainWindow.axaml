@@ -1,0 +1,155 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+        xmlns:views="using:Payera.Ask.SampleApp.Views"
+        x:Class="Payera.Ask.SampleApp.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding WindowTitle}"
+        Icon="/Assets/app.ico"
+        Width="1360" Height="840" MinWidth="1240" MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+
+  <!--
+    ┌ marka çubuğu: PAYERA, ürün adı, sürüm, bağlantı durumu ═══════════════════════╗
+    │ sol menü    │ [kart] işlem formu              │ [kart] terminal ekranı          │
+    │ cihaz       ├─────────────────────────────────┴─────────────────────────────────┤
+    │ terminal    │ [kart] son işlemler | mesaj trafiği                               │
+    └ durum çubuğu: şirket, sürüm ══════════════════════════════════════════════════╝
+  -->
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Marka çubuğu -->
+    <Border Classes="brandbar" Background="{DynamicResource Brand}" Height="56" Padding="22,0">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+        <TextBlock Text="PAYERA" FontSize="16" FontWeight="Bold" LetterSpacing="2.4" />
+        <Border Grid.Column="1" Width="1" Height="24" Background="{DynamicResource BrandLine}" Margin="18,0" />
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="Harici Satış Uygulaması" FontSize="14" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" FontSize="11">
+            <Run Text="Ara Satış Katmanı örnek entegrasyonu" />
+            <Run Text=" · " />
+            <Run Text="{Binding VersionText}" />
+          </TextBlock>
+        </StackPanel>
+
+        <!-- Yeni sürüm yayımlandıysa görünür ("Daha sonra" denmiş olsa da); güncelleme penceresini açar. -->
+        <Button Grid.Column="4" Classes="update" Margin="0,0,24,0" VerticalAlignment="Center"
+                IsVisible="{Binding Update.HasUpdate}" Command="{Binding Update.ShowCommand}"
+                ToolTip.Tip="Değişiklikleri gösterir ve güncellemeyi sorar">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Classes="small" Data="{StaticResource Icon.Download}" />
+            <TextBlock Text="{Binding Update.BadgeText}" FontSize="12" FontWeight="Medium" />
+          </StackPanel>
+        </Button>
+
+        <!-- Bağlantı durumu -->
+        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Ellipse Classes="dot" Classes.ok="{Binding Session.IsConnected}"
+                   Classes.warn="{Binding Connection.IsConnecting}" />
+          <TextBlock Text="{Binding Connection.StateText}" FontWeight="Medium" />
+          <TextBlock Classes="muted mono" Text="{Binding Session.Endpoint}" FontSize="12"
+                     IsVisible="{Binding Session.IsConnected}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" ColumnDefinitions="304,*">
+
+      <!-- Sol menü -->
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+        <ScrollViewer>
+          <StackPanel Spacing="24" Margin="14,20,14,20">
+            <StackPanel>
+              <TextBlock Classes="section" Text="CİHAZ" />
+              <views:ConnectionView DataContext="{Binding Connection}" Margin="10,4,10,0" />
+            </StackPanel>
+            <Panel IsVisible="{Binding Session.IsConnected}">
+              <views:TerminalOpsView DataContext="{Binding TerminalOps}" />
+            </Panel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Çalışma alanı -->
+      <Grid Grid.Column="1" RowDefinitions="*,Auto,190" Margin="20,18,20,0">
+        <Grid ColumnDefinitions="*,372" ColumnSpacing="20">
+
+          <!-- İşlem formu -->
+          <Border Classes="card">
+            <DockPanel>
+              <Border Classes="cardHeader" DockPanel.Dock="Top">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <PathIcon Data="{StaticResource Icon.Payment}" />
+                  <TextBlock Classes="cardTitle" Text="Ödeme işlemleri" />
+                </StackPanel>
+              </Border>
+              <views:PaymentView DataContext="{Binding Payment}" Margin="22,16,10,14" />
+            </DockPanel>
+          </Border>
+
+          <!-- Terminal ekranı: cihazın o an gösterdiği -->
+          <Border Grid.Column="1" Classes="card">
+            <DockPanel>
+              <Border Classes="cardHeader" DockPanel.Dock="Top">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <PathIcon Data="{StaticResource Icon.Receipt}" />
+                    <TextBlock Classes="cardTitle" Text="Terminal ekranı" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Classes="hint mono" Text="{Binding Connection.SerialText}"
+                             VerticalAlignment="Center" IsVisible="{Binding Session.IsConnected}" />
+                </Grid>
+              </Border>
+              <Border Background="{DynamicResource Sunken}" Padding="20,18">
+                <views:TerminalView DataContext="{Binding Screen}" />
+              </Border>
+            </DockPanel>
+          </Border>
+        </Grid>
+
+        <GridSplitter Grid.Row="1" Height="14" Background="Transparent"
+                      ResizeDirection="Rows" Focusable="False" ToolTip.Tip="Sürükleyerek boyutlandırın" />
+
+        <!-- Son işlemler ve mesaj trafiği -->
+        <Border Grid.Row="2" Classes="card" CornerRadius="8,8,0,0" BorderThickness="1,1,1,0">
+          <TabControl Padding="0">
+            <TabItem Margin="20,0,0,0">
+              <TabItem.Header>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Receipt}" VerticalAlignment="Center" />
+                  <TextBlock Text="Son işlemler" VerticalAlignment="Center" />
+                  <TextBlock Classes="count" Text="{Binding History.Items.Count}" VerticalAlignment="Center" />
+                </StackPanel>
+              </TabItem.Header>
+              <views:HistoryView DataContext="{Binding History}" />
+            </TabItem>
+            <TabItem>
+              <TabItem.Header>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Code}" VerticalAlignment="Center" />
+                  <TextBlock Text="Mesaj trafiği" VerticalAlignment="Center" />
+                  <TextBlock Classes="count" Text="{Binding WireLog.Entries.Count}" VerticalAlignment="Center" />
+                </StackPanel>
+              </TabItem.Header>
+              <views:WireLogView DataContext="{Binding WireLog}" />
+            </TabItem>
+          </TabControl>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- Durum çubuğu -->
+    <Border Grid.Row="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}"
+            BorderThickness="0,1,0,0" Padding="22,0" Height="32">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="hint" Text="{Binding CompanyText}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Classes="hint" Text="{Binding VersionText}" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

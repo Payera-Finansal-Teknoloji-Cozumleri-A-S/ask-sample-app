@@ -1,0 +1,106 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+             x:Class="Payera.Ask.SampleApp.Views.TerminalOpsView"
+             x:DataType="vm:TerminalOpsViewModel">
+
+  <!-- TechPOS'un harici uygulamaya açık ödeme dışı metotları. Sonuçlar sağdaki terminal ekranında görünür. -->
+  <UserControl.Styles>
+    <Style Selector="Button.row > StackPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="Button.row > StackPanel > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="24">
+    <StackPanel>
+      <TextBlock Classes="section" Text="TERMİNAL İŞLEMLERİ" />
+      <TextBlock Classes="hint" Margin="10,0,10,8" Text="{Binding SupportHint}"
+                 IsVisible="{Binding SupportHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Spacing="1">
+        <Button Classes="row" Command="{Binding EndOfDayCommand}">
+          <StackPanel>
+            <PathIcon Classes="nav" Data="{StaticResource Icon.EndOfDay}" />
+            <StackPanel Spacing="1" Orientation="Vertical">
+              <TextBlock Text="Gün sonu al" FontWeight="Medium" />
+              <TextBlock Classes="hint" Text="Batch kapatılır, toplamlar gelir" />
+            </StackPanel>
+          </StackPanel>
+        </Button>
+        <Button Classes="row" Command="{Binding PrintLastReceiptCommand}">
+          <StackPanel>
+            <PathIcon Classes="nav" Data="{StaticResource Icon.Print}" />
+            <TextBlock Text="Son fişi yazdır" />
+          </StackPanel>
+        </Button>
+        <Button Classes="row" Command="{Binding AcquirersCommand}">
+          <StackPanel>
+            <PathIcon Classes="nav" Data="{StaticResource Icon.Bank}" />
+            <TextBlock Text="Banka listesi" />
+          </StackPanel>
+        </Button>
+        <!-- Riskli: lisans açıkça listelemeli, her çalışması TSM'de kayıt bırakır -->
+        <Button Classes="row" Command="{Binding TerminalInfoCommand}">
+          <StackPanel>
+            <PathIcon Classes="nav" Data="{StaticResource Icon.Info}" />
+            <TextBlock Text="Terminal bilgisi" />
+          </StackPanel>
+        </Button>
+        <Button Classes="row" Command="{Binding PowerCutRecoveryCommand}">
+          <StackPanel>
+            <PathIcon Classes="nav" Data="{StaticResource Icon.Recover}" />
+            <TextBlock Text="Kesinti kurtarma" />
+          </StackPanel>
+        </Button>
+        <Button Classes="row" Command="{Binding OpenMenuCommand}">
+          <StackPanel>
+            <PathIcon Classes="nav" Data="{StaticResource Icon.Menu}" />
+            <TextBlock Text="POS menüsünü aç" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Kurulum ve bakım -->
+    <StackPanel>
+      <TextBlock Classes="section" Text="KURULUM VE BAKIM" />
+      <ItemsControl ItemsSource="{Binding Maintenance}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="1" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MaintenanceItem">
+            <Button Classes="row" CommandParameter="{Binding}"
+                    Command="{Binding $parent[ItemsControl].((vm:TerminalOpsViewModel)DataContext).SelectMaintenanceCommand}"
+                    ToolTip.Tip="{Binding Detail}">
+              <StackPanel>
+                <PathIcon Classes="nav" Data="{Binding Icon, Converter={StaticResource Icon}}" />
+                <TextBlock Text="{Binding Title}" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- Komut sonucu -->
+    <Border x:Name="NoticeBox" Classes="callout" DataContext="{Binding Notice}" Margin="10,0"
+            IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}">
+      <StackPanel Spacing="3" x:DataType="vm:Notice">
+        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" Foreground="{DynamicResource Muted}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

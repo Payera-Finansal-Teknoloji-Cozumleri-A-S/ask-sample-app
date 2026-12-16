@@ -1,0 +1,233 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+             xmlns:transport="using:Payera.Ask.Client.Transport"
+             x:Class="Payera.Ask.SampleApp.Views.ConnectionView"
+             x:DataType="vm:ConnectionViewModel">
+
+  <!-- Bağlı değilken bağlantı ayarları, bağlıyken cihaz özeti. -->
+  <Panel>
+
+      <!-- Bağlantı ayarları -->
+      <StackPanel Spacing="16" IsVisible="{Binding ShowForm}">
+        <TextBlock Classes="hint" Text="POS cihazındaki Ara Satış Katmanı'na bağlanır." />
+
+        <Border Background="{DynamicResource Sunken}" CornerRadius="7" Padding="3">
+          <!-- ASK'nın kanalları: soket (Wi-Fi / Ethernet, USB), Bluetooth (SPP) ve yerel REST. -->
+          <!-- GEÇİCİ: Bluetooth ve REST kapalı (ConnectionViewModel.BluetoothOffered / RestOffered). -->
+          <UniformGrid Columns="2" Rows="{x:Static vm:ConnectionViewModel.KindRows}">
+            <RadioButton Theme="{StaticResource Segment}" GroupName="Kind" Content="Wi-Fi / Ethernet"
+                         IsChecked="{Binding IsLan}" />
+            <RadioButton Theme="{StaticResource Segment}" GroupName="Kind" Content="USB kablo"
+                         IsChecked="{Binding IsUsb}" />
+            <RadioButton Theme="{StaticResource Segment}" GroupName="Kind" Content="Bluetooth"
+                         IsChecked="{Binding IsBluetooth}" IsVisible="{x:Static vm:ConnectionViewModel.BluetoothOffered}" />
+            <RadioButton Theme="{StaticResource Segment}" GroupName="Kind" Content="REST (HTTP)"
+                         IsChecked="{Binding IsRest}" IsVisible="{x:Static vm:ConnectionViewModel.RestOffered}" />
+          </UniformGrid>
+        </Border>
+
+        <Grid ColumnDefinitions="*,76" ColumnSpacing="8" IsVisible="{Binding ShowHost}">
+          <StackPanel>
+            <TextBlock Classes="label" Text="IP adresi" />
+            <TextBox AutomationProperties.Name="IP adresi" Text="{Binding Host}" PlaceholderText="192.168.1.50" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" IsVisible="{Binding IsLan}">
+            <TextBlock Classes="label" Text="Port" />
+            <TextBox AutomationProperties.Name="Port" Text="{Binding Port}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" IsVisible="{Binding IsRest}">
+            <TextBlock Classes="label" Text="Port" />
+            <TextBox AutomationProperties.Name="REST portu" Text="{Binding RestPort}" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Wi-Fi / Ethernet: aynı ağdaki ASK'lı cihazları IP yazmadan bulma (ASK 1.0.4+) -->
+        <StackPanel Spacing="8" IsVisible="{Binding IsLan}">
+          <Button Classes="secondary" HorizontalAlignment="Left" Padding="12,0" MinHeight="34"
+                  AutomationProperties.Name="Ağda bul" Command="{Binding DiscoverCommand}"
+                  ToolTip.Tip="Bu bilgisayarla aynı ağdaki ASK'lı cihazları arar (UDP 9001). TSM'de SocketLanEnabled açık olmalı.">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Classes="small" Data="{StaticResource Icon.Search}" />
+              <TextBlock Text="{Binding DiscoverText}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <ItemsControl ItemsSource="{Binding FoundDevices}" IsVisible="{Binding HasFoundDevices}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FoundDevice">
+                <Button Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="12,8" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding Title}"
+                        ToolTip.Tip="IP adresini ve portu forma yazar">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock Classes="hint" Text="{Binding Detail}" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding DiscoveryStatus}"
+                     IsVisible="{Binding DiscoveryStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <!-- Bluetooth: eşleşmiş cihazın seri portu -->
+        <StackPanel IsVisible="{Binding IsBluetooth}">
+          <TextBlock Classes="label" Text="Seri port" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <ComboBox AutomationProperties.Name="Bluetooth seri portu" ItemsSource="{Binding BluetoothPorts}"
+                      SelectedItem="{Binding SelectedBluetoothPort}" HorizontalAlignment="Stretch"
+                      PlaceholderText="Seri port yok" />
+            <Button Grid.Column="1" Classes="secondary" Padding="10,0" MinHeight="36"
+                    Command="{Binding RefreshBluetoothPortsCommand}" ToolTip.Tip="Seri portları yeniden listeler">
+              <PathIcon Classes="small" Data="{StaticResource Icon.Refresh}" />
+            </Button>
+          </Grid>
+          <TextBlock Classes="hint" Margin="0,6,0,0" Text="{Binding BluetoothHint}" />
+        </StackPanel>
+
+        <StackPanel Spacing="16" IsVisible="{Binding IsUsb}">
+          <!-- Birden fazla cihaz takılıysa hangisine bağlanılacağı -->
+          <StackPanel>
+            <TextBlock Classes="label" Text="Cihaz" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <ComboBox AutomationProperties.Name="USB cihaz" ItemsSource="{Binding UsbDevices}"
+                        SelectedItem="{Binding SelectedUsbDevice}" HorizontalAlignment="Stretch"
+                        PlaceholderText="Takılı cihaz yok">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="transport:UsbDevice">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="mono" Text="{Binding Serial}" />
+                      <TextBlock Classes="key" Text="{Binding Model}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button Grid.Column="1" Classes="secondary" Padding="10,0" MinHeight="36"
+                      Command="{Binding RefreshDevicesCommand}" ToolTip.Tip="Takılı cihazları yeniden listeler">
+                <PathIcon Classes="small" Data="{StaticResource Icon.Refresh}" />
+              </Button>
+            </Grid>
+            <TextBlock Classes="hint" Margin="0,6,0,0" Text="{Binding UsbDeviceHint}"
+                       IsVisible="{Binding UsbDeviceHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="Port" />
+            <TextBox AutomationProperties.Name="Cihaz portu" Text="{Binding Port}" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel>
+          <TextBlock Classes="label" Text="İstemci kodu" />
+          <TextBox AutomationProperties.Name="İstemci kodu" Text="{Binding ClientId}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="Lisans anahtarı" />
+          <!-- Maske view model'den gelir: kutunun RevealPassword'ü odak değişince kendiliğinden kapanıp düğmeyle ayrışırdı. -->
+          <TextBox AutomationProperties.Name="Lisans anahtarı" Text="{Binding LicenseKey}" PasswordChar="{Binding LicenseKeyMask}"
+                   PlaceholderText="Payera'dan aldığınız anahtar">
+            <TextBox.InnerRightContent>
+              <!-- Odak almaz: tıklayınca imleç kutuda kalır, yazmaya devam edilir. -->
+              <Button Classes="link" Margin="0,0,8,0" Padding="4" VerticalAlignment="Center" Focusable="False"
+                      Command="{Binding ToggleLicenseKeyCommand}"
+                      ToolTip.Tip="{Binding LicenseKeyToggleText}" AutomationProperties.Name="{Binding LicenseKeyToggleText}">
+                <Panel>
+                  <PathIcon Width="16" Height="16" Data="{StaticResource Icon.Eye}" IsVisible="{Binding !IsLicenseKeyVisible}" />
+                  <PathIcon Width="16" Height="16" Data="{StaticResource Icon.EyeOff}" IsVisible="{Binding IsLicenseKeyVisible}" />
+                </Panel>
+              </Button>
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <CheckBox Margin="0,6,0,0" Content="Lisans anahtarını kaydet" IsChecked="{Binding RememberLicenseKey}"
+                    ToolTip.Tip="Anahtar bu bilgisayarda, yalnızca sizin hesabınızın açabileceği şekilde şifreli saklanır." />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <Button Classes="accent primary" Command="{Binding ConnectCommand}" IsDefault="True">
+            <StackPanel Classes="iconText">
+              <PathIcon Data="{StaticResource Icon.Connect}" />
+              <TextBlock Text="Bağlan" />
+            </StackPanel>
+          </Button>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsConnecting}" />
+        </StackPanel>
+
+        <Border Classes="callout bad" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+        </Border>
+
+        <TextBlock Classes="hint" IsVisible="{Binding IsLan}"
+                   Text="Cihaz aynı ağda olmalı ve TSM'de SocketLanEnabled açık olmalı. &quot;Ağda bul&quot; cihazı kendisi bulur (ASK 1.0.4+); bulamazsa cihazın Wi-Fi / Ethernet IP'sini girin (servis menüsünde görünür). Simülatör için 127.0.0.1." />
+        <TextBlock Classes="hint" IsVisible="{Binding IsUsb}"
+                   Text="Cihazda USB hata ayıklama açık olmalı (servis menüsü → USB kasa bağlantısı). Bilgisayara bir şey kurulmaz; port yönlendirmesi otomatik yapılır." />
+        <TextBlock Classes="hint" IsVisible="{Binding IsBluetooth}"
+                   Text="Cihazda Bluetooth kanalı (TSM EnabledChannels 8) açık olmalı. Kanal başına tek istemci: yeni bağlanan kasa öncekinin bağlantısını kapatır." />
+        <TextBlock Classes="hint" IsVisible="{Binding IsRest}"
+                   Text="Cihazda REST kanalı (EnabledChannels 6) ve başka bilgisayardan erişim için RestLanEnabled açık olmalı. Ara aşamalar sonuçla birlikte gelir. Simülatör: --rest-port 9200." />
+      </StackPanel>
+
+      <!-- Cihaz özeti -->
+      <StackPanel Spacing="20" IsVisible="{Binding !ShowForm}">
+        <StackPanel Spacing="4">
+          <SelectableTextBlock Classes="mono" Text="{Binding SerialText}" FontSize="19" FontWeight="SemiBold" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Ellipse Classes="dot" Classes.ok="{Binding IsReady}" Classes.warn="{Binding IsNotReady}" />
+            <TextBlock Text="{Binding StatusText}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- STATUS: kip ve neden, lisans süresi, ASK sürümü. "Yenile" ile güncellenir. -->
+        <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+          <TextBlock Classes="key" Text="Adres" />
+          <TextBlock Grid.Column="1" Text="{Binding Session.Endpoint}" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="1" Classes="key" Text="Kip" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ModeText}" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="2" Classes="key" Text="Lisans" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LicenseText}" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="3" Classes="key" Text="İşlemler" />
+          <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding OperationsText}" TextWrapping="Wrap" />
+          <!-- Ödeme cihazındaki Ara Satış Katmanı'nın sürümü; bu uygulamanın sürümü üst çubukta ve sağ alttadır. -->
+          <TextBlock Grid.Row="4" Classes="key" Text="Cihazdaki ASK sürümü" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding AppVersionText}" VerticalAlignment="Top" />
+          <TextBlock Grid.Row="5" Classes="key" Text="Protokol" />
+          <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ProtocolText}" />
+          <TextBlock Grid.Row="6" Classes="key" Text="Gecikme" />
+          <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding PingText, TargetNullValue='-'}" />
+        </Grid>
+
+        <!-- Lisans her istekte denetlenir: bağlıyken de reddedilebilir, bağlantı kapanmaz. -->
+        <Border Classes="callout warn" IsVisible="{Binding LicenseWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding LicenseWarning}" TextWrapping="Wrap" />
+        </Border>
+
+        <Border Classes="callout bad" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+        </Border>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <Button Classes="secondary" Padding="12,7"
+                  Command="{Binding RefreshCommand}" ToolTip.Tip="Cihaz durumunu ve gecikmeyi yeniler">
+            <StackPanel Classes="iconText">
+              <PathIcon Classes="small" Data="{StaticResource Icon.Refresh}" />
+              <TextBlock Text="Yenile" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Classes="secondary compact" HorizontalAlignment="Stretch" Command="{Binding DisconnectCommand}">
+            <StackPanel Classes="iconText">
+              <PathIcon Classes="small" Data="{StaticResource Icon.Disconnect}" />
+              <TextBlock Text="Bağlantıyı kes" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </StackPanel>
+  </Panel>
+</UserControl>

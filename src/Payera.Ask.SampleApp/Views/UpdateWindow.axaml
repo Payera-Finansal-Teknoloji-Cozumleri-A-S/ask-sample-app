@@ -1,0 +1,108 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+        xmlns:services="using:Payera.Ask.SampleApp.Services"
+        xmlns:views="using:Payera.Ask.SampleApp.Views"
+        x:Class="Payera.Ask.SampleApp.Views.UpdateWindow"
+        x:DataType="vm:UpdateViewModel"
+        Title="Güncelleme"
+        Icon="/Assets/app.ico"
+        Width="640" SizeToContent="Height" CanResize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+
+  <!--
+    Güncelleme penceresi: ana pencerenin üstünde kipli açılır (AvaloniaShell.ShowUpdateAsync).
+    ┌ yeni sürüm, çalışan sürüm ───────────────────────────┐
+    │ çalışan sürümden sonraki her sürümün notu (kaydırılır) │
+    │ yeni sürüm nereye kurulacak · indirme · hata           │
+    └ sürüm sayfası ──────────────── daha sonra · güncelle ┘
+  -->
+  <Grid RowDefinitions="Auto,Auto,Auto">
+
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="24,22,24,18">
+      <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource AccentSoft}">
+        <PathIcon Data="{StaticResource Icon.Download}" Width="20" Height="20" Foreground="{DynamicResource Accent}" />
+      </Border>
+      <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+        <TextBlock Classes="h1" Text="{Binding Title}" />
+        <TextBlock Classes="dim" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Sürüm notları: GitHub'daki sürümün metni (CHANGELOG.md'deki bölüm). -->
+    <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1">
+      <ScrollViewer MaxHeight="340">
+        <ItemsControl ItemsSource="{Binding Releases}" Margin="24,18,24,20">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="22" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ReleaseSection">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Classes="h2" Text="{Binding Title}" />
+                  <TextBlock Classes="hint" Text="{Binding Date}" VerticalAlignment="Bottom" Margin="0,0,0,1" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Lines}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="9" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="services:NoteLine">
+                      <Panel>
+                        <TextBlock Classes="note" FontWeight="SemiBold" Margin="0,4,0,0" IsVisible="{Binding IsHeading}"
+                                   views:NoteText.Markdown="{Binding Text}" />
+                        <TextBlock Classes="note" IsVisible="{Binding IsParagraph}"
+                                   views:NoteText.Markdown="{Binding Text}" />
+                        <Grid ColumnDefinitions="16,*" IsVisible="{Binding IsBullet}">
+                          <Ellipse Width="5" Height="5" Fill="{DynamicResource Accent}"
+                                   HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1,8,0,0" />
+                          <TextBlock Grid.Column="1" Classes="note" views:NoteText.Markdown="{Binding Text}" />
+                        </Grid>
+                      </Panel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+    <StackPanel Grid.Row="2" Spacing="14" Margin="24,16,24,20">
+      <!-- Yeni sürüm nereye kurulacak; kurulduktan sonra aynı yerde "kuruldu" bildirimi. -->
+      <TextBlock Classes="hint" Text="{Binding Hint}" IsVisible="{Binding !IsInstalled}" />
+      <Border Classes="callout ok" IsVisible="{Binding IsInstalled}">
+        <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" />
+      </Border>
+
+      <StackPanel Spacing="6" IsVisible="{Binding IsInstalling}">
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" IsIndeterminate="{Binding IsProgressUnknown}" />
+        <TextBlock Classes="hint" Text="{Binding ProgressText}" />
+      </StackPanel>
+
+      <Border Classes="callout bad" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+      </Border>
+
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+        <Button Classes="link" VerticalAlignment="Center" Content="Sürüm sayfasını aç" Command="{Binding OpenPageCommand}"
+                ToolTip.Tip="Sürümün GitHub'daki sayfası: bütün paketler ve sürüm notları" />
+        <Button Grid.Column="2" Classes="secondary" MinHeight="40" MinWidth="110" VerticalContentAlignment="Center"
+                Content="{Binding DismissText}" Command="{Binding DismissCommand}" IsCancel="True" />
+        <Button Grid.Column="3" Classes="accent primary" MinHeight="40" MinWidth="170"
+                Content="{Binding ActionText}" Command="{Binding UpdateCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+  </Grid>
+</Window>

@@ -1,0 +1,16 @@
+<Project>
+
+  <!--
+    USB kablo (AdbUsbTransport) için adb, paketi kullanan uygulamanın çıktısına "platform-tools" klasörüyle kopyalanır.
+    Kasa bilgisayarında Android SDK kurulu olması gerekmez: kütüphane adb'yi önce SDK'da, sonra uygulamanın
+    platform-tools klasöründe arar. Yalnızca Windows adb'sidir.
+  -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)platform-tools\*.*"
+          Link="platform-tools\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
+
+</Project>

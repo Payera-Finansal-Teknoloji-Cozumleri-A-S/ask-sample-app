@@ -1,0 +1,200 @@
+<!-- =================================================================================
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
+     ================================================================================= -->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Payera.Ask.SampleApp.ViewModels"
+             x:Class="Payera.Ask.SampleApp.Views.TerminalView"
+             x:DataType="vm:ScreenViewModel">
+
+  <!--
+    Cihazın o an gösterdiği şey: boştayken "Hazır", komut sürerken aşama ve tutar, bitince fiş ya da rapor.
+    Fişi harici uygulama basıyorsa (TSM PrintOwner 2) cihazın gönderdiği fiş metni çizilir ve kopyalanıp
+    kaydedilebilir. Fiş her temada beyaz kâğıttır.
+  -->
+  <UserControl.Styles>
+    <Style Selector=":is(TextBlock).slip">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+      <Setter Property="Foreground" Value="{StaticResource PaperInk}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector=":is(TextBlock).slipMuted">
+      <Setter Property="Foreground" Value="{StaticResource PaperMuted}" />
+    </Style>
+    <Style Selector="TextBlock.slipStatus.ok">
+      <Setter Property="Foreground" Value="{StaticResource PaperOk}" />
+    </Style>
+    <Style Selector="TextBlock.slipStatus.warn">
+      <Setter Property="Foreground" Value="{StaticResource PaperWarn}" />
+    </Style>
+    <Style Selector="TextBlock.slipStatus.bad">
+      <Setter Property="Foreground" Value="{StaticResource PaperBad}" />
+    </Style>
+    <!-- TechPOS fişi: FONT2 48 sütun, FONT1 32 sütun büyük ve kalın. -->
+    <Style Selector="TextBlock.receipt">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+      <Setter Property="Foreground" Value="{StaticResource PaperInk}" />
+      <Setter Property="FontSize" Value="9.4" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+    <Style Selector="TextBlock.receipt.big">
+      <Setter Property="FontSize" Value="13.6" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Line.perforation">
+      <Setter Property="Stroke" Value="{StaticResource PaperMuted}" />
+      <Setter Property="StrokeDashArray" Value="2,3" />
+      <Setter Property="StrokeThickness" Value="1" />
+      <Setter Property="StartPoint" Value="0,0" />
+      <Setter Property="EndPoint" Value="252,0" />
+      <Setter Property="Margin" Value="0,9" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <!-- Boşta -->
+    <Border IsVisible="{Binding IsIdle}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}"
+            BorderThickness="1" CornerRadius="10" VerticalAlignment="Top" MinHeight="300" Padding="28">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+        <TextBlock Text="{Binding IdleTitle}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"
+                   TextAlignment="Center" TextWrapping="Wrap"
+                   Classes.dim="{Binding !IsConnected}" Classes.warn="{Binding IdleWarn}" />
+        <TextBlock Classes="hint" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="250"
+                   Text="{Binding IdleDetail}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Komut sürüyor -->
+    <Border IsVisible="{Binding IsBusy}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Accent}"
+            BorderThickness="1" CornerRadius="10" VerticalAlignment="Top" MinHeight="300" Padding="28,26">
+      <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+        <TextBlock Text="{Binding PendingTitle}" Classes="key" FontWeight="Medium" />
+        <TextBlock Grid.Row="1" Text="{Binding PendingAmount}" FontSize="34" FontWeight="SemiBold" Margin="0,4,0,0"
+                   IsVisible="{Binding PendingAmount, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel Grid.Row="2" Spacing="6" VerticalAlignment="Center" Margin="0,24">
+          <TextBlock Text="{Binding StageText}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+          <TextBlock Text="{Binding StageDetail}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
+        </StackPanel>
+        <ProgressBar Grid.Row="3" IsIndeterminate="True" Margin="0,0,0,18" />
+        <Button Grid.Row="4" Classes="secondary" HorizontalAlignment="Stretch" Content="Beklemeyi bırak"
+                Command="{Binding StopWaitingCommand}" IsCancel="True"
+                ToolTip.Tip="Cihazdaki işlem durmaz; müşteri cihaz ekranından vazgeçebilir. (Esc)" />
+      </Grid>
+    </Border>
+
+    <!-- Rapor: banka listesi -->
+    <Border DataContext="{Binding Report}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+            CornerRadius="10" VerticalAlignment="Top" Padding="22,18">
+      <StackPanel Spacing="12" x:DataType="vm:Report">
+        <TextBlock Classes="h2" Text="{Binding Title}" />
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SlipLine">
+              <Grid ColumnDefinitions="120,*" ColumnSpacing="12" Margin="0,4">
+                <TextBlock Classes="key" Text="{Binding Label}" TextWrapping="Wrap" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- Fiş: üstte kasiyere tek cümle, altında kâğıt. Küçük ekranda kaydırılır. -->
+    <ScrollViewer DataContext="{Binding Slip}"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <StackPanel Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,2" x:DataType="vm:Slip">
+        <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" TextAlignment="Center"
+                   FontSize="14" FontWeight="SemiBold" MaxWidth="300"
+                   Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}" />
+        <Panel Width="300" Effect="drop-shadow(0 4 14 #40000000)">
+          <StackPanel>
+
+            <!-- Cihazın gönderdiği fiş metni (müşteri nüshası ya da gün sonu fişi) -->
+            <Border IsVisible="{Binding HasReceipt}" Background="{StaticResource Paper}" CornerRadius="3,3,0,0" Padding="13,16,13,8">
+              <ItemsControl ItemsSource="{Binding Receipt}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ReceiptLine">
+                    <TextBlock Classes="receipt" Classes.big="{Binding Big}" Text="{Binding Text}" MinHeight="12" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+
+            <!-- Özet slip (fiş verisi yoksa) -->
+            <Border IsVisible="{Binding HasSummary}" Background="{StaticResource Paper}" CornerRadius="3,3,0,0" Padding="24,16,24,8">
+              <StackPanel>
+                <TextBlock Classes="slip" Text="PAYERA" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Classes="slip slipMuted" Text="ASK ÖRNEK UYGULAMA" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
+                  <TextBlock Classes="slip" Text="{Binding Date}" />
+                  <TextBlock Grid.Column="1" Classes="slip" Text="{Binding Time}" HorizontalAlignment="Right" />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*">
+                  <TextBlock Classes="slip slipMuted" Text="TERMİNAL" />
+                  <TextBlock Grid.Column="1" Classes="slip" Text="{Binding Terminal}" HorizontalAlignment="Right" />
+                </Grid>
+
+                <Line Classes="perforation" />
+
+                <TextBlock Classes="slip" Text="{Binding Operation}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Classes="slip" Text="{Binding Amount}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,0"
+                           IsVisible="{Binding Amount, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="slip slipStatus" Text="{Binding Status}" FontSize="14" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,6,0,0"
+                           Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}" />
+
+                <Line Classes="perforation" />
+
+                <ItemsControl ItemsSource="{Binding Lines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SlipLine">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,2">
+                        <TextBlock Classes="slip slipMuted" Text="{Binding Label}" />
+                        <SelectableTextBlock Grid.Column="1" Classes="slip" Text="{Binding Value}"
+                                             TextAlignment="Right" TextWrapping="Wrap" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Line Classes="perforation" />
+                <TextBlock Classes="slip slipMuted" Text="MALİ DEĞERİ YOKTUR" FontSize="10" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <!-- Yırtık kâğıt kenarı -->
+            <Path Fill="{StaticResource Paper}" Data="M0,0 H300 L294,7 L288,0 L282,7 L276,0 L270,7 L264,0 L258,7 L252,0 L246,7 L240,0 L234,7 L228,0 L222,7 L216,0 L210,7 L204,0 L198,7 L192,0 L186,7 L180,0 L174,7 L168,0 L162,7 L156,0 L150,7 L144,0 L138,7 L132,0 L126,7 L120,0 L114,7 L108,0 L102,7 L96,0 L90,7 L84,0 L78,7 L72,0 L66,7 L60,0 L54,7 L48,0 L42,7 L36,0 L30,7 L24,0 L18,7 L12,0 L6,7 L0,0 Z" />
+          </StackPanel>
+        </Panel>
+
+        <!-- Fişi siz basıyorsanız: metni yazıcınıza ya da ÖKC'ye göndermek için -->
+        <StackPanel IsVisible="{Binding HasReceipt}" Spacing="6" HorizontalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+            <Button Classes="link" Command="{Binding $parent[UserControl].((vm:ScreenViewModel)DataContext).CopyReceiptCommand}"
+                    ToolTip.Tip="Fiş metnini panoya kopyalar">
+              <StackPanel Classes="iconText">
+                <PathIcon Classes="small" Data="{StaticResource Icon.Copy}" />
+                <TextBlock Text="Kopyala" />
+              </StackPanel>
+            </Button>
+            <Button Classes="link" Command="{Binding $parent[UserControl].((vm:ScreenViewModel)DataContext).SaveReceiptCommand}"
+                    ToolTip.Tip="Fiş metnini dosyaya kaydeder">
+              <StackPanel Classes="iconText">
+                <PathIcon Classes="small" Data="{StaticResource Icon.Save}" />
+                <TextBlock Text="Kaydet" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBlock Classes="hint" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="300" TextWrapping="Wrap"
+                     Text="{Binding $parent[UserControl].((vm:ScreenViewModel)DataContext).ReceiptNotice}"
+                     IsVisible="{Binding $parent[UserControl].((vm:ScreenViewModel)DataContext).ReceiptNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

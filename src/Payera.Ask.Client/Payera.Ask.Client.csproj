@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Payera ASK istemci kütüphanesi.
+    Arayüzden bağımsızdır: WinForms, WPF, Avalonia, MAUI, konsol ya da servis uygulamasında aynen kullanılır.
+    Bağımlılığı yalnızca Microsoft'un .NET paketleridir: Bluetooth (seri port) için System.IO.Ports.
+  -->
+  <PropertyGroup>
+    <!-- .NET 8+ ve .NET Standard 2.0: ikincisi .NET Framework 4.6.2+ (WinForms, WPF) projelerinin kullanması için. -->
+    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <RootNamespace>Payera.Ask.Client</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible Condition="'$(TargetFramework)' == 'net8.0'">true</IsAotCompatible>
+    <PackageId>Payera.Ask.Client</PackageId>
+    <Description>Payera Ara Satış Katmanı (ASK) .NET istemcisi: Wi-Fi/Ethernet (TCP), USB (adb), Bluetooth (SPP) ve yerel REST.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Bluetooth SPP: işletim sisteminin eşleşmiş cihaza açtığı seri port (Windows COM, macOS /dev/cu.*). -->
+    <PackageReference Include="System.IO.Ports" />
+  </ItemGroup>
+
+  <!-- .NET Standard 2.0'da .NET'in yeni kütüphanelerinin Microsoft paketleri. .NET 8'de bunlar zaten çerçevededir. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" />
+    <PackageReference Include="System.Threading.Channels" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Payera.Ask.Client.Tests" />
+  </ItemGroup>
+
+  <!--
+    USB kablo için adb (Windows) pakete girer ve paketi kullanan uygulamanın çıktısına kopyalanır (build\Payera.Ask.Client.targets).
+    Müşterinin bilgisayarında Android SDK gerekmez. Paketlenirken adb bu makinenin Android SDK'sından alınır; başka bir
+    yerdeyse: dotnet pack -p:AdbToolsDir=C:\yol\platform-tools
+  -->
+  <PropertyGroup>
+    <AdbToolsDir Condition="'$(AdbToolsDir)' == '' And '$(ANDROID_HOME)' != '' And Exists('$(ANDROID_HOME)\platform-tools\adb.exe')">$(ANDROID_HOME)\platform-tools</AdbToolsDir>
+    <AdbToolsDir Condition="'$(AdbToolsDir)' == '' And '$(ANDROID_SDK_ROOT)' != '' And Exists('$(ANDROID_SDK_ROOT)\platform-tools\adb.exe')">$(ANDROID_SDK_ROOT)\platform-tools</AdbToolsDir>
+    <AdbToolsDir Condition="'$(AdbToolsDir)' == ''">$(LOCALAPPDATA)\Android\Sdk\platform-tools</AdbToolsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="build\Payera.Ask.Client.targets" Pack="true" PackagePath="build\" />
+    <None Include="buildTransitive\Payera.Ask.Client.targets" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="$(AdbToolsDir)\adb.exe;$(AdbToolsDir)\AdbWinApi.dll;$(AdbToolsDir)\AdbWinUsbApi.dll;$(AdbToolsDir)\NOTICE.txt"
+          Condition="Exists('$(AdbToolsDir)\adb.exe')"
+          Pack="true" PackagePath="build\platform-tools\" Visible="false" />
+  </ItemGroup>
+
+  <!-- adb'siz paket çıkmasın: müşteride USB bağlantısı sessizce çalışmazdı. -->
+  <Target Name="RequireAdbForPack" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('$(AdbToolsDir)\adb.exe')"
+           Text="adb bulunamadı ($(AdbToolsDir)). Android SDK platform-tools'u kurun ya da -p:AdbToolsDir=... verin." />
+  </Target>
+
+</Project>
