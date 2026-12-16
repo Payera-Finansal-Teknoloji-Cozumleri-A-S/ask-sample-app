@@ -1,19 +1,28 @@
 ﻿<#
 .SYNOPSIS
-    Yazılım evlerine dağıtılacak hazır paketi üretir: çift tıklayınca çalışan tek dosya uygulamalar.
+    Dağıtılacak hazır paketleri üretir: çift tıklayınca çalışan tek dosya uygulamalar.
 
 .DESCRIPTION
-    Her platform için dist/ altında bir klasör ve zip oluşturur:
+    Her platform için dist/ altında bir klasör ve iki zip oluşturur:
 
-      dist/AskSampleApp-1.0.0-win-x64.zip
+      dist/AskSampleApp-1.0.0-win-x64.zip            Tam paket: yazılım evleri için
         AskSampleApp.exe     Örnek Harici Satış Uygulaması
         AskSimulator.exe     Cihazsız deneme için ASK simülatörü
         BENIOKU.txt          Kısa kullanım
         README.md, CHANGELOG.md, PROTOKOL.md
+        platform-tools/      USB kablo için adb (yalnızca Windows paketinde)
         Kaynak/              Çözümün kaynak kodu (kütüphane, örnek uygulama, simülatör, testler, örnekler)
         Entegrasyon/         Yazılım evinin kendi projesine ekleyeceği her şey:
           Payera.Ask.Client.<sürüm>.nupkg   NuGet paketi (.NET 8+ ve .NET Framework 4.6.2+)
           Ornekler/          QuickStart (C#), Node.js, Java, Android (Kotlin + AIDL)
+
+      dist/AskSampleApp-1.0.0-win-x64-uygulama.zip   Yalnızca uygulama: saha testi ve deneme için
+        AskSampleApp.exe     Tam paketteki dosyanın aynısı
+        BENIOKU.txt          Kısa kullanım
+        platform-tools/      USB kablo için adb (yalnızca Windows paketinde)
+
+    Örnek uygulama güncellemeyi tam paketten kurar ve onu adından tanır (AskSampleApp-<sürüm>-<platform>.zip);
+    bu adları değiştirmeyin.
 
     Paketler .NET kurulumu gerektirmez (self-contained). Sürüm Directory.Build.props'tan okunur.
 
@@ -41,6 +50,31 @@ $projects = @(
     (Join-Path $root 'src/Payera.Ask.SampleApp/Payera.Ask.SampleApp.csproj'),
     (Join-Path $root 'tools/Payera.Ask.Simulator/Payera.Ask.Simulator.csproj')
 )
+
+# Klasörün içeriğini zip'ler. Compress-Archive kullanılmaz: Windows PowerShell 5.1'de klasör ayıracını "\" yazar,
+# macOS ve Linux öyle bir arşivi klasörlere açamaz.
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function New-Zip($directory, $zip) {
+    if (Test-Path $zip) { Remove-Item $zip -Force }
+    $base = (Resolve-Path $directory).Path.TrimEnd('\', '/')
+    $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in Get-ChildItem $base -Recurse -File -Force) {
+            $entry = $file.FullName.Substring($base.Length + 1).Replace('\', '/')
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, $file.FullName, $entry, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+    } finally {
+        $archive.Dispose()
+    }
+}
+
+# BENIOKU.txt: bölümler arasında birer boş satır, Windows satır sonu.
+function Write-ReadMe($path, $sections) {
+    $text = ($sections -join "`n`n").Replace("`r`n", "`n").Replace("`n", "`r`n")
+    [System.IO.File]::WriteAllText($path, $text, $utf8)
+}
 
 foreach ($rid in $Runtimes) {
     $name = "AskSampleApp-$version-$rid"
@@ -95,11 +129,14 @@ foreach ($rid in $Runtimes) {
             Copy-Item $_.FullName $target
         }
 
+    # BENIOKU.txt bölümleri. İki paket aynı metni paylaşır; içindekiler pakete göre değişir, cihazsız deneme
+    # (simülatör) yalnızca tam pakette anlatılır.
     $exe = if ($rid -like 'win-*') { '.exe' } else { '' }
-    $readme = @"
+    $heading = @"
 Payera ASK Örnek Harici Satış Uygulaması · Sürüm $version
 $company ürünüdür. Bu bir örnek uygulamadır.
-
+"@
+    $contents = @"
 İÇİNDEKİLER
   AskSampleApp$exe    Örnek uygulama. Çift tıklayarak açın; .NET kurulumu gerekmez.
   AskSimulator$exe    ASK simülatörü. Cihaz olmadan denemek için.
@@ -114,7 +151,8 @@ $company ürünüdür. Bu bir örnek uygulamadır.
     Ornekler\QuickStart  En kısa C# entegrasyonu (bütün bağlantı yolları).
     Ornekler\nodejs, java  .NET dışı diller: soket ve REST.
     Ornekler\android     Cihazdaki Android uygulaması için AIDL dosyaları ve Kotlin istemci.
-
+"@
+    $simulator = @"
 CİHAZ OLMADAN DENEMEK
   1. AskSimulator$exe dosyasını açın (konsol penceresinde "Dinleniyor: 0.0.0.0:9000" yazar).
   2. AskSampleApp$exe dosyasını açın.
@@ -122,7 +160,8 @@ CİHAZ OLMADAN DENEMEK
   4. Satışı başlat. Tutarın kuruşu sonucu belirler: ,51 red · ,52 zaman aşımı · ,53 vazgeçildi · ,54 belirsiz.
   5. Fişi kendiniz basacaksanız simülatörü komut satırından --print-owner 2 ile açın: müşteri fişi
      uygulamada metin olarak görünür. Diğer seçenekler README.md'de.
-
+"@
+    $device = @"
 CİHAZLA DENEMEK
   Wi-Fi / LAN : Cihazın IP adresi (servis menüsünde "IP adresi"), port 9000. Cihazda ASK yerel ağa açık
                 olmalı: TSM'de SocketLanEnabled (ASK 1.0.4 ve üstü; ASK 1.0.3 sahada yerel ağı açmaz).
@@ -132,28 +171,50 @@ CİHAZLA DENEMEK
                 "Bu bilgisayara her zaman izin ver" onayı yalnızca servis modunda çıkar.
   Bluetooth ve REST (HTTP) bu sürümde şimdilik kapalıdır.
   Lisans      : Payera'nın (TSM'de) size tanımladığı istemci kodu ve lisans anahtarı.
-
+"@
+    $windows = @"
 WINDOWS UYARISI
   İlk açılışta "Windows kişisel bilgisayarınızı korudu" uyarısı çıkarsa:
   "Ek bilgi" > "Yine de çalıştır".
-
+"@
+    $update = @"
 GÜNCELLEME
   Yeni sürümler ve sürüm notları: $repositoryUrl/releases
   Uygulama açılışta yeni sürüm var mı diye bakar; varsa değişiklikleri gösterip güncellemeyi sorar. Onaylarsanız
   yeni paket bu klasörün yanına, kendi klasörüne (AskSampleApp-<sürüm>-$rid) kurulur ve yeni sürüm açılır.
   Bu klasöre dokunulmaz; bağlantı ayarlarınız ve kayıtlı lisans anahtarınız yeni sürüme taşınır.
   İnternet yoksa denetim atlanır. GitHub'a yalnızca sürüm listesi sorulur; cihaz ya da lisans bilgisi gönderilmez.
-
+"@
+    $issues = @"
 SORUN BİLDİRİRKEN
   Uygulamanın sürümünü ($version) ve Mesaj trafiği > Kaydet ile aldığınız dosyayı ekleyin
   (lisans anahtarı bu dosyada maskelidir).
 "@
-    [System.IO.File]::WriteAllText((Join-Path $out 'BENIOKU.txt'), $readme.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8)
+    Write-ReadMe (Join-Path $out 'BENIOKU.txt') @($heading, $contents, $simulator, $device, $windows, $update, $issues)
 
     $zip = Join-Path $root "dist/$name.zip"
-    if (Test-Path $zip) { Remove-Item $zip -Force }
-    Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip
+    New-Zip $out $zip
 
-    $size = '{0:N1} MB' -f ((Get-Item $zip).Length / 1MB)
-    Write-Host "Hazır: dist/$name.zip ($size)"
+    # Yalnızca uygulama: tam paketteki uygulama dosyasının aynısı; simülatör, kaynak kod ve entegrasyon dosyaları yok.
+    $appName = "$name-uygulama"
+    $appOut = Join-Path $root "dist/$appName"
+    if (Test-Path $appOut) { Remove-Item $appOut -Recurse -Force }
+    New-Item -ItemType Directory -Force $appOut | Out-Null
+    Copy-Item (Join-Path $out "AskSampleApp$exe") $appOut
+    $appContents = @('İÇİNDEKİLER', "  AskSampleApp$exe    Örnek uygulama. Çift tıklayarak açın; .NET kurulumu gerekmez.")
+    if (Test-Path (Join-Path $out 'platform-tools')) {
+        Copy-Item (Join-Path $out 'platform-tools') $appOut -Recurse
+        $appContents += '  platform-tools\     USB kablo için adb. Uygulamanın yanında kalmalı; silmeyin, taşımayın.'
+    }
+    $appContents += '', '  Bu paket yalnızca uygulamadır. Simülatör, kaynak kod, entegrasyon kütüphanesi ve örnekler tam pakettedir:',
+        "  $repositoryUrl/releases"
+    Write-ReadMe (Join-Path $appOut 'BENIOKU.txt') @($heading, ($appContents -join "`n"), $device, $windows, $update, $issues)
+
+    $appZip = Join-Path $root "dist/$appName.zip"
+    New-Zip $appOut $appZip
+    Remove-Item $appOut -Recurse -Force
+
+    foreach ($file in $zip, $appZip) {
+        Write-Host ("Hazır: dist/{0} ({1:N1} MB)" -f (Split-Path -Leaf $file), ((Get-Item $file).Length / 1MB))
+    }
 }

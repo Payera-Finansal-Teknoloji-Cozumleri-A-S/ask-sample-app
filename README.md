@@ -3,6 +3,13 @@
 > **Sürüm 1.0.3** · [Değişiklikler](CHANGELOG.md)  
 > **PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.** ürünüdür. Bu bir örnek uygulamadır.  
 
+| İndir (Windows 64 bit) | Kimler için | İçinde ne var |
+|---|---|---|
+| **[⬇ Uygulamayı indir](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64-uygulama.zip)** | Saha testi, deneme | Yalnızca uygulama (`AskSampleApp.exe`); kaynak kod yok. Zip'i açın, çift tıklayın. |
+| **[⬇ Tam paketi indir](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64.zip)** | Yazılım evleri | Uygulama, simülatör, kaynak kod, entegrasyon kütüphanesi ve örnekler. |
+
+Bağlantılar Sürüm 1.0.3 paketlerini indirir; kurulum gerekmez. [Paketlerin ayrıntısı](#hazır-paket-kurulum-gerektirmeyen-exe) · [Bütün sürümler ve sürüm notları](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases)
+
 Kendi satış/kasa yazılımınızı Payera Android cihazındaki **Ara Satış Katmanı (ASK)** ile entegre etmeniz için hazırlanmış örnek. Cihaza **Wi-Fi / yerel ağ**, **USB kablo**, **Bluetooth** ya da **yerel REST (HTTP)** üzerinden bağlanır; satış, ön provizyon, iptal, iade, sorgu, gün sonu ve TechPOS'un diğer bütün komutlarını yapar, TechPOS'un yanıtını tam olarak döner.
 
 Cihazda **ASK 0.2.3 veya üstü** (protokol sürümü 2) gerekir.
@@ -28,15 +35,23 @@ Cihazda **ASK 0.2.3 veya üstü** (protokol sürümü 2) gerekir.
 
 ## Hazır paket: kurulum gerektirmeyen .exe
 
-Kod derlemeden denemek için `AskSampleApp-<sürüm>-win-x64.zip` paketini **[GitHub'daki sürümler sayfasından](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/latest)** indirin, açın ve çift tıklayın. .NET kurulumu gerekmez. Her sürümün notu aynı sayfadadır; paketin doğru sürüm olduğundan emin olmak için e-postayla gelen ek yerine bu sayfayı kullanın.
+Her sürüm **[GitHub'daki sürümler sayfasında](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/latest)** iki paketle yayımlanır. İkisi de kod derlemeden çalışır: zip'i açın, `AskSampleApp.exe`'ye çift tıklayın; .NET kurulumu gerekmez. Her sürümün notu aynı sayfadadır; paketin doğru sürüm olduğundan emin olmak için e-postayla gelen ek yerine bu sayfayı kullanın.
 
-Örnek uygulama yeni sürümü kendisi haber verir: açılışta yayımlanmış son sürüme bakar, yenisi varsa değişiklikleri gösterip güncellemeyi sorar ([Güncelleme denetimi](#güncelleme-denetimi)).
+| Paket | Kimler için | İçinde ne var |
+|---|---|---|
+| **Uygulama**<br>`AskSampleApp-<sürüm>-win-x64-uygulama.zip`<br>[İndir · Sürüm 1.0.3](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64-uygulama.zip) | Uygulamayı yalnızca kullanacaklar: saha testi, deneme | `AskSampleApp.exe`, `BENIOKU.txt` ve USB kablo için `platform-tools/` (adb). Kaynak kod, simülatör ve entegrasyon dosyaları yoktur. |
+| **Tam paket**<br>`AskSampleApp-<sürüm>-win-x64.zip`<br>[İndir · Sürüm 1.0.3](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64.zip) | Yazılım evleri | Aşağıdaki tablonun tamamı. |
+
+İki paketteki `AskSampleApp.exe` aynı dosyadır. Örnek uygulama yeni sürümü kendisi haber verir: açılışta yayımlanmış son sürüme bakar, yenisi varsa değişiklikleri gösterip güncellemeyi sorar ([Güncelleme denetimi](#güncelleme-denetimi)).
+
+Tam paketin içindekiler:
 
 | Dosya | Ne işe yarar |
 |---|---|
 | `AskSampleApp.exe` | Örnek uygulama |
 | `AskSimulator.exe` | Cihaz olmadan denemek için ASK simülatörü |
 | `BENIOKU.txt` | Kısa kullanım |
+| `platform-tools/` | USB kablo için adb; uygulamanın yanında kalmalı |
 | `Entegrasyon/Payera.Ask.Client.<sürüm>.nupkg` | .NET kütüphanesi (.NET 8+ ve .NET Framework 4.6.2+). Visual Studio'da bu klasörü NuGet paket kaynağı olarak ekleyip `Payera.Ask.Client`'ı kurun. |
 | `Entegrasyon/Ornekler/` | QuickStart (C#), Node.js, Java, Android (Kotlin + AIDL) |
 | `Kaynak/` | Çözümün kaynak kodu: kütüphane, örnek uygulama, simülatör, testler, örnekler (`AskSampleApp.slnx`) |
@@ -48,7 +63,7 @@ Cihazsız deneme: önce `AskSimulator.exe`, sonra `AskSampleApp.exe`'yi açın; 
 Paketi kaynak koddan yeniden üretmek için:
 
 ```bash
-pwsh scripts/Publish.ps1                       # dist/AskSampleApp-<sürüm>-win-x64.zip
+pwsh scripts/Publish.ps1                       # dist/AskSampleApp-<sürüm>-win-x64.zip ve ...-win-x64-uygulama.zip
 pwsh scripts/Publish.ps1 win-x64, osx-arm64    # Windows + Apple Silicon Mac
 ```
 
@@ -702,9 +717,12 @@ Sürümler GitHub'da yayımlanır: https://github.com/Payera-Finansal-Teknoloji-
 ```bash
 pwsh scripts/Release.ps1 -DryRun        # denetler ve paketi üretir; GitHub'a hiçbir şey göndermez
 pwsh scripts/Release.ps1                # yayımlar (önce özeti gösterip onay ister)
+pwsh scripts/Release.ps1 -Update        # yayımlanmış sürümü günceller: belgeler, eksik paket, sürüm notu
 ```
 
-Betik çalışma kopyasının temiz ve `main`'in `origin/main` ile aynı olduğunu, CHANGELOG bölümünün tarihli olduğunu ve sürümün daha önce yayımlanmadığını denetler; testleri çalıştırır, paketi üretir (`scripts/Publish.ps1`), `v<sürüm>` etiketini oluşturur, kodu ve etiketi GitHub'a gönderir ve sürümü paketle birlikte açar.
+Betik çalışma kopyasının temiz ve `main`'in `origin/main` ile aynı olduğunu, CHANGELOG bölümünün tarihli olduğunu ve sürümün daha önce yayımlanmadığını denetler; testleri çalıştırır, iki paketi üretir (`scripts/Publish.ps1`: tam paket ve yalnızca uygulama), `v<sürüm>` etiketini oluşturur, kodu ve etiketi GitHub'a gönderir ve sürümü paketlerle birlikte açar. README'nin başındaki indirme bağlantılarını `scripts/Set-Version.ps1` yeni sürüme çevirir.
+
+Yayımlanmış bir sürümde belgeyi düzeltmek ya da sonradan paket eklemek için `-Update` kullanın: GitHub'daki `main`'i bu içeriğe getirir, sürümde olmayan paketleri ekler ve sürüm notunu CHANGELOG'la eşitler. Yayımlanmış paketleri değiştirmez, etiketlere dokunmaz; uygulamanın kodu değiştiyse sürümü artırıp yeni sürüm yayımlayın.
 
 GitHub deposu yayın içindir, geliştirme geçmişi GitLab'da kalır:
 
@@ -715,7 +733,7 @@ GitHub deposu yayın içindir, geliştirme geçmişi GitLab'da kalır:
 
 Örnek uygulama açılışta ve açık kaldıkça 6 saatte bir GitHub'daki yayımlanmış sürümlere bakar (`UpdateChecker`). Çalışan sürümden yenisi varsa güncelleme penceresi açılır: aradaki her sürümün notu gösterilir ve güncelleme sorulur. Soru her açılışta yinelenir.
 
-- **Güncelle:** `AskSampleApp-<sürüm>-<platform>.zip` paketi indirilir, boyutu ve GitHub'ın bildirdiği SHA-256 özeti doğrulanır, çalışan kopyanın **yanına** aynı adlı klasöre açılır ve yeni sürüm başlatılır (`UpdateInstaller`). Eski klasöre dokunulmaz: içindeki `Kaynak` ve `Entegrasyon` değiştirilmiş olabilir. Bağlantı ayarları ve kayıtlı lisans anahtarı kullanıcı klasöründe durduğu için yeni sürüme taşınır. Kısayolunuz varsa yeni klasöre yönlendirin.
+- **Güncelle:** `AskSampleApp-<sürüm>-<platform>.zip` paketi (tam paket; yalnızca uygulama paketini kullanan kopyada da) indirilir, boyutu ve GitHub'ın bildirdiği SHA-256 özeti doğrulanır, çalışan kopyanın **yanına** aynı adlı klasöre açılır ve yeni sürüm başlatılır (`UpdateInstaller`). Eski klasöre dokunulmaz: içindeki `Kaynak` ve `Entegrasyon` değiştirilmiş olabilir. Bağlantı ayarları ve kayıtlı lisans anahtarı kullanıcı klasöründe durduğu için yeni sürüme taşınır. Kısayolunuz varsa yeni klasöre yönlendirin.
 - **Kaynak koddan çalışan kopya** (`dotnet run`, IDE) kendini güncellemez; düğme sürüm sayfasını açar.
 - İnternet yoksa, GitHub yanıt vermezse ya da saatlik sorgu sınırı dolduysa denetim sessizce atlanır; uygulamanın çalışması etkilenmez. Cihazda işlem sürerken pencere açılmaz, işlem bitince sorulur.
 - Uygulama GitHub'a yalnızca sürüm listesini sorar (`api.github.com`); cihaz, lisans ya da bilgisayarla ilgili bilgi göndermez. Paket yalnızca bu deponun sürüm dosyalarından indirilir.

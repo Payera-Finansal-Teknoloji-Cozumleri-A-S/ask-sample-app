@@ -129,6 +129,21 @@ public sealed class UpdateCheckerTests
         Assert.Null(linux.Package); // Bu platform için paket yüklenmemiş: sürüm yine de duyurulur.
     }
 
+    /// <summary>Sürümde yalnızca uygulamayı içeren paket de durur; güncelleme onu değil tam paketi kurar.</summary>
+    [Fact]
+    public async Task Application_only_package_is_not_taken_for_the_update_package()
+    {
+        var json = Releases(Release("v1.0.3", assets:
+        [
+            Asset("AskSampleApp-1.0.3-win-x64-uygulama.zip", 47_000_000, null),
+            Asset("AskSampleApp-1.0.3-win-x64.zip", 60_462_753, null),
+        ]));
+
+        var release = (await Checker(json).CheckAsync(Current, "win-x64", Token))!.Latest;
+
+        Assert.Equal("AskSampleApp-1.0.3-win-x64.zip", release.Package!.Name);
+    }
+
     /// <summary>Paket ve sayfa adresi yalnızca kendi depomuzdan kabul edilir.</summary>
     [Fact]
     public async Task Addresses_outside_the_repository_are_not_trusted()
