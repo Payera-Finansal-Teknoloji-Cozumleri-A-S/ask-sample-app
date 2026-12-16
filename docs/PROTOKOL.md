@@ -4,7 +4,7 @@
 >
 > "v2", cihazla konuşulan **protokolün** sürümüdür (`HELLO` içindeki `ProtocolVersion`); belge ve örnek uygulama sürümünden bağımsızdır. Bu belge cihazdaki **ASK 0.2.3 ve üstü** içindir.
 
-Bu belge, Harici Satış Uygulaması (HSU) ile cihazdaki **Ara Satış Katmanı (ASK)** arasındaki soket protokolünü dilden bağımsız anlatır. .NET kullanıyorsanız protokolü elle yazmanız gerekmez: `Payera.Ask.Client` kütüphanesi bunu yapar (bkz. [README](../README.md)). Java, Delphi, Python, Go, Node.js... ile entegre oluyorsanız bu belge yeterlidir.
+Bu belge, Harici Satış Uygulaması (HSU) ile cihazdaki **Ara Satış Katmanı (ASK)** arasındaki soket protokolünü dilden bağımsız anlatır. .NET kullanıyorsanız protokolü elle yazmanız gerekmez: `Payera.Ask.Client` kütüphanesi bunu yapar (bkz. [Entegrasyon kılavuzu](ENTEGRASYON.md)). Java, Delphi, Python, Go, Node.js... ile entegre oluyorsanız bu belge yeterlidir.
 
 ## 1. Bağlantı
 

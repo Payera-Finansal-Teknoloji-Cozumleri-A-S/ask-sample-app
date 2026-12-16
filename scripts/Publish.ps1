@@ -9,7 +9,8 @@
         AskSampleApp.exe     Örnek Harici Satış Uygulaması
         AskSimulator.exe     Cihazsız deneme için ASK simülatörü
         BENIOKU.txt          Kısa kullanım
-        README.md, CHANGELOG.md, PROTOKOL.md
+        README.md, CHANGELOG.md
+        docs/                Belgeler: entegrasyon kılavuzu, cihaza bağlanma, protokol, sorun giderme
         platform-tools/      USB kablo için adb (yalnızca Windows paketinde)
         Kaynak/              Çözümün kaynak kodu (kütüphane, örnek uygulama, simülatör, testler, örnekler)
         Entegrasyon/         Yazılım evinin kendi projesine ekleyeceği her şey:
@@ -90,7 +91,9 @@ foreach ($rid in $Runtimes) {
     # Hata ayıklama sembolleri ve XML belgeleri pakete girmez (Avalonia'nın yerel kütüphaneleri ~100 MB .pdb bırakır).
     Get-ChildItem $out -File -Include '*.pdb', '*.xml' -Recurse | Remove-Item -Force
 
-    Copy-Item (Join-Path $root 'README.md'), (Join-Path $root 'CHANGELOG.md'), (Join-Path $root 'docs/PROTOKOL.md') $out
+    # Belgeler depodaki yerinde durur (docs/): README'deki bağlantılar ve görsel pakette de çalışır.
+    Copy-Item (Join-Path $root 'README.md'), (Join-Path $root 'CHANGELOG.md') $out
+    Copy-Item (Join-Path $root 'docs') $out -Recurse
 
     # USB kablo için adb uygulamanın yanına konur: teknisyen bilgisayarında Android SDK kurulu olmaz. Kütüphane adb'yi
     # önce SDK'da, sonra uygulamanın platform-tools klasöründe arar. Yalnızca Windows paketine konur.
@@ -140,8 +143,14 @@ $company ürünüdür. Bu bir örnek uygulamadır.
 İÇİNDEKİLER
   AskSampleApp$exe    Örnek uygulama. Çift tıklayarak açın; .NET kurulumu gerekmez.
   AskSimulator$exe    ASK simülatörü. Cihaz olmadan denemek için.
-  README.md           Entegrasyon kılavuzu (kod örnekleriyle). Buradan başlayın.
-  PROTOKOL.md         Mesaj protokolü; .NET dışı dillerde entegrasyon için.
+  README.md           Genel bakış ve hızlı başlangıç. Buradan başlayın.
+  docs\               Belgeler:
+    ENTEGRASYON.md    Entegrasyon kılavuzu (kod örnekleriyle).
+    BAGLANTI.md       Cihaza bağlanma: lisans, cihaz ayarları, Wi-Fi / Ethernet, USB kablo.
+    UYGULAMA.md       Örnek uygulama ve simülatör.
+    PROTOKOL.md       Mesaj protokolü; .NET dışı dillerde entegrasyon için.
+    SORUN-GIDERME.md  Sık karşılaşılan iletiler ve çözümleri.
+    GELISTIRME.md     Kaynak koddan derleme, testler, sürüm çıkarma.
   CHANGELOG.md        Sürüm notları.
   Kaynak\             Çözümün kaynak kodu: kütüphane, örnek uygulama, simülatör, testler, örnekler.
                       Açmak için AskSampleApp.slnx (Visual Studio 2022 17.13+ ya da .NET 10 SDK).
@@ -159,7 +168,7 @@ CİHAZ OLMADAN DENEMEK
   3. Yerel ağ · 127.0.0.1 · port 9000 · istemci "dev" · lisans "dev-license" ile Bağlan.
   4. Satışı başlat. Tutarın kuruşu sonucu belirler: ,51 red · ,52 zaman aşımı · ,53 vazgeçildi · ,54 belirsiz.
   5. Fişi kendiniz basacaksanız simülatörü komut satırından --print-owner 2 ile açın: müşteri fişi
-     uygulamada metin olarak görünür. Diğer seçenekler README.md'de.
+     uygulamada metin olarak görünür. Diğer seçenekler docs\UYGULAMA.md'de.
 "@
     $device = @"
 CİHAZLA DENEMEK

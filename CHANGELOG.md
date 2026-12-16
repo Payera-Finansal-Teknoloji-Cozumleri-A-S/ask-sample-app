@@ -1,6 +1,6 @@
 # Değişiklikler
 
-Bu dosya her sürümde güncellenir. Biçim: en yeni sürüm en üstte. Sürümleme kuralı için [README](README.md#sürümler).
+Bu dosya her sürümde güncellenir. Biçim: en yeni sürüm en üstte. Sürümleme kuralı için [Geliştirme ve yayımlama](docs/GELISTIRME.md#sürümler).
 
 PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.
 

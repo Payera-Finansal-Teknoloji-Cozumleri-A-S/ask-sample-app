@@ -5,7 +5,7 @@
 .DESCRIPTION
     Günceller:
       - Directory.Build.props   <Version>
-      - README.md, docs/PROTOKOL.md   "Sürüm x.y.z" satırları ve README'deki indirme bağlantıları
+      - README.md, docs/*.md   "Sürüm x.y.z" satırları ve indirme bağlantıları
       - Bütün .cs ve .axaml dosyalarının imza başlığı (başlığı olmayan dosyaya ekler)
     CHANGELOG.md'ye sürüm notunu siz yazın.
 
@@ -42,8 +42,9 @@ $product = Get-Prop 'Product'
 $company = Get-Prop 'Company'
 
 # --- Belgeler ---
-foreach ($doc in @('README.md', 'docs/PROTOKOL.md')) {
-    $path = Join-Path $root $doc
+$docs = @(Join-Path $root 'README.md') +
+    @(Get-ChildItem (Join-Path $root 'docs') -Filter '*.md' -File | ForEach-Object { $_.FullName })
+foreach ($path in $docs) {
     if (Test-Path $path) {
         $text = [regex]::Replace((Read-Text $path), 'Sürüm \d+\.\d+\.\d+', "Sürüm $Version")
         # Doğrudan indirme bağlantıları: .../releases/download/v<sürüm>/AskSampleApp-<sürüm>-<platform>...zip
