@@ -90,10 +90,10 @@ Mesaj türleri TechPOS'un ECR sözleşmesindeki (`IECRPos`) metotları karşıla
 | `PRINT_LAST_RECEIPT` | `printLastReceipt` | `COMMAND_RESULT` |
 | `ACQUIRER_LIST` | `acquirerList` | `ACQUIRER_LIST` |
 | `STATUS` | | `STATUS` |
-| `POWER_CUT_RECOVERY` (riskli) | `powerCutRecovery` | `COMMAND_RESULT` (`Pos` ile) |
-| `OPEN_POS_MENU` (riskli) | `openPosMenu` | `COMMAND_RESULT` |
-| `PROPERTIES_INFO` (riskli) | `propertiesInfo` | `PROPERTIES_INFO` |
-| `KEY_EXCHANGE`, `PARAM_DOWNLOAD`, `INSTALL_TERMINAL` (riskli) | aynı adla | `COMMAND_RESULT` |
+| `POWER_CUT_RECOVERY` | `powerCutRecovery` | `COMMAND_RESULT` (`Pos` ile) |
+| `OPEN_POS_MENU` | `openPosMenu` | `COMMAND_RESULT` |
+| `PROPERTIES_INFO` | `propertiesInfo` | `PROPERTIES_INFO` |
+| `KEY_EXCHANGE`, `PARAM_DOWNLOAD`, `INSTALL_TERMINAL` | aynı adla | `COMMAND_RESULT` |
 | `PING` | | `PONG` |
 
 TechPOS'a aynı anda tek komut gider: bir ödeme ya da ekran açan komut (gün sonu, son fiş, kurtarma, menü, bakım) sürerken ikincisi `DEVICE_BUSY` alır. `STATUS`, `RESULT`, `CHECK_TRANSACTION`, `ACQUIRER_LIST` ve `PROPERTIES_INFO` ödeme sürerken de yanıtlanır.
