@@ -119,7 +119,8 @@ TechPOS'a aynı anda tek komut gider: bir ödeme ya da ekran açan komut (gün s
 {"Type":"COMMAND_RESULT","MessageId":"16","Command":"KEY_EXCHANGE","ResultCode":"APPROVED","ResultCodeValue":0,"Message":"İşlem tamamlandı"}
 ```
 
-`ResultCode` TechPOS'un `EcrResultCode` adıdır: `APPROVED` (0), `DECLINED` (1), `CANCELLED` (2), `TIMEOUT` (3), `BUSY` (4), `NOT_PROVISIONED` (5), `BAD_REQUEST` (6), `NOT_SUPPORTED` (7), `ERROR` (8). `DELETE_KEYS`, `DELETE_PARAMETERS`, `DELETE_REVERSALS`, `DELETE_BATCH` ve `DELETE_ADVICE` artık harici protokolün parçası değildir: yalnızca TSM'den cihaza gönderilen uzak komut (TSM komutu) olarak çalışır. Harici uygulamadan gelirlerse ASK bunlara bilinmeyen mesaj türü (`UNKNOWN_TYPE`) yanıtı verir. `POWER_CUT_RECOVERY`'nin `COMMAND_RESULT`'ı TechPOS'un işlem yanıtını `Pos` alanında taşır.
+`ResultCode` TechPOS'un `EcrResultCode` adıdır: `APPROVED` (0), `DECLINED` (1), `CANCELLED` (2), `TIMEOUT` (3), `BUSY` (4), `NOT_PROVISIONED` (5), `BAD_REQUEST` (6), `NOT_SUPPORTED` (7), `ERROR` (8).
+`POWER_CUT_RECOVERY`'nin `COMMAND_RESULT`'ı TechPOS'un işlem yanıtını `Pos` alanında taşır.
 
 ```json
 {"Type":"PROPERTIES_INFO","MessageId":"14","PaymentSerialNo":"PAX0001","MerchantNo":"000000001","TerminalNo":"TP106559",
@@ -249,7 +250,7 @@ Tanımadığınız `Status` değerinde `Message`'ı gösterin.
  "Pos":{"Approved":true,"Status":"STATUS_SUCCESS","ResponseCode":"00","ErrorCode":null,"Message":"ONAYLANDI",
         "Amount":12550,"Installment":3,"AuthCode":"123456","Rrn":"620906167424","Stan":"000045",
         "ProcessNumber":"000123","BatchNo":"000042","BankReferenceNo":"0062620906167424","RefundBankReferenceNo":null,
-        "TransDateTime":"20261119105802","MaskedPan":"454360******1234","CardType":"C","OnusType":"O",
+        "TransDateTime":"20261119105802","MaskedPan":"000000******1234","CardType":"C","OnusType":"O",
         "IssuerId":"0062","AcquirerId":"0062","MerchantNo":"000000001","TerminalNo":"TP106559",
         "PaymentSerialNo":"PAX0001","OperationCode":"C11","TransactionType":"sale","LoyaltyPointAmount":0,
         "ZNo":null,"RNo":null,"InvoiceNo":null,"TransactionUniqueId":"0192f0b2-...",
