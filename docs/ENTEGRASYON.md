@@ -268,7 +268,7 @@ Fişi kimin basacağına TSM'deki `PrintOwner` parametresi karar verir; kodunuz 
 | `PrintOwner` | Kim basar | Size gelen |
 |---|---|---|
 | 1 (varsayılan) | Cihaz (TechPOS) | `result.Printed = true`. Fiş içeriği yine `Pos.CustomerSlip` / `Pos.MerchantSlip`'tedir; ekranda göstermek ya da arşivlemek için. |
-| 2 | Siz | Müşteri fişi `result.SlipText` ile düz metin satırları (her satırı olduğu gibi basın); gün sonu fişi `EndOfDayResult.SlipData`. Biçimli fiş `Pos.CustomerSlip`: ÖKC serbest fiş servisinin istek gövdesi; uygulamanız cihazdaysa aynen `https://127.0.0.1:9086/api/v3/free-receipt`'e gönderin. |
+| 2 | Siz | Müşteri fişi `result.SlipText` ile düz metin satırları (her satırı olduğu gibi basın); gün sonu fişi `EndOfDayResult.SlipData`. Biçimli fiş `Pos.CustomerSlip`: Cihaz serbest fiş servisinin istek gövdesi; uygulamanız cihazdaysa aynen `https://127.0.0.1:9086/api/v3/free-receipt`'e gönderin. |
 | 3 | Kimse | `Printed = false`, `SlipText` boş. |
 
 Son fişi yeniden basmak: `PrintLastReceiptAsync(ReceiptCopy.Customer)`.
@@ -363,7 +363,6 @@ Kendi dilinizde yazarken üç noktaya dikkat: uzunluk ön eki **bayt** sayısıd
 | **ASK** | Ara Satış Katmanı: cihazdaki Payera uygulaması. HSU yalnızca ASK ile konuşur. |
 | **TechPOS** | Cihazdaki ödeme uygulaması; kartı okur, bankaya gider, fişi basar. |
 | **TSM** | Payera'nın cihaz yönetim sistemi: lisanslar ve cihaz parametreleri buradan yönetilir. |
-| **ÖKC** | Ödeme kaydedici cihaz (yazar kasa POS). |
 | **Referans** (`Reference`) | Sizin fiş / sipariş numaranız. Her ödeme için tekildir; tekrar denemede değişmez. Çift çekime karşı koruma buna dayanır. |
 | **TechPOS numarası** (`ReferenceNumber`) | TechPOS'un işleme verdiği numara. ASK dışından yapılmış işlemi iptal ya da iade ederken kullanılır. |
 | **Batch, gün sonu** | Bankaya henüz gönderilmemiş işlemler topluluğu. Gün sonu batch'i kapatır, toplamları verir. |
