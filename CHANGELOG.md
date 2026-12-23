@@ -1,8 +1,30 @@
 # Değişiklikler
 
-Bu dosya her sürümde güncellenir. Biçim: en yeni sürüm en üstte. Sürümleme kuralı için [Geliştirme ve yayımlama](docs/GELISTIRME.md#sürümler).
+Bu dosya her sürümde güncellenir. Biçim: en yeni sürüm en üstte. Sürümleme kuralı için [Geliştirme](docs/GELISTIRME.md#sürümler).
 
 PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.
+
+## 1.0.4 — 2026-12-23
+
+### Uygulamada neler değişti
+
+- **Lisans anahtarınız artık kaybolmuyor.** "Lisans anahtarını kaydet" kutusu eskiden kapalı geliyordu; işaretlemeyi unutunca anahtarı her açılışta yeniden yazmak gerekiyordu. Artık kutu baştan işaretli. Güncellemeden sonra anahtarı bir kez girmeniz yeterli. Anahtar bilgisayarınızda şifreli saklanır; ortak kullanılan bir bilgisayardaysanız işareti kaldırabilirsiniz, kayıtlı anahtar silinir.
+- Anahtar kaydedilemezse ya da kayıtlı anahtar okunamazsa uygulama bunu artık söylüyor.
+- Sol üstte artık Payera logosu var.
+- Cihaza bağlanınca sol tarafta ödeme seri numarasını da görebilirsiniz.
+
+### Yazılım evleri için önemli
+
+- **Ödemeye `ERROR` dönmesi her zaman "para çekilmedi" demek değildir.** Belgemiz ve Node.js, Java örneklerimiz bunu eksik anlatıyordu, düzelttik. Cihaz `INTERNAL_ERROR`, `IN_PROGRESS` ya da `DUPLICATE_REFERENCE` dönerse para çekilmiş olabilir: yeni ödeme başlatmayın, önce aynı referansla `RESULT` gönderip sonucu sorun. Protokolü kendiniz kodladıysanız ya da bu örneklerden yola çıktıysanız kodunuzu kontrol edin.
+- .NET kütüphanesinde `AskErrorCodes.ReferenceConflict` kaldırıldı, çünkü cihaz bu kodu artık göndermiyor. Kullanıyorsanız yerine `DuplicateReference` yazın.
+- .NET kütüphanesine `DeviceStatus.PaymentSerialNo` (ödeme seri numarası) eklendi.
+
+### Belgeler ve simülatör
+
+- Belgeleri cihazdaki ASK 1.0.9 ile tek tek karşılaştırdık, eksikleri tamamladık: cihazı ağda bulma, REST hata kodları, bağlantı süresi ve hatalı lisans sınırları, Android (AIDL) oturum kuralları.
+- Simülatör gerçek cihaza daha yakın davranıyor. Örneğin yeni bir bağlantı, lisansı doğrulanmadan eskisini düşürmüyor; art arda 5 kez yanlış lisans gönderen bağlantı kapanıyor.
+- Simülatördeki banka, terminal ve kart bilgileri uydurma değerlerle değişti. Testlerinizde banka kodu kullanıyorsanız yeni kodlar `0002` ve `0003`.
+- Kaynak kod artık MIT lisansıyla sunuluyor. Güvenlik bildirimi için `SECURITY.md` dosyasını ekledik.
 
 ## 1.0.3 — 2026-12-16
 
@@ -15,7 +37,6 @@ PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.
 - Her sürümde iki paket var: yazılım evleri için tam paket (`AskSampleApp-<sürüm>-win-x64.zip`) ve uygulamayı yalnızca kullanacaklar (saha testi, deneme) için yalnızca uygulama (`AskSampleApp-<sürüm>-win-x64-uygulama.zip`: `AskSampleApp.exe` ve USB kablo için adb; kaynak kod, simülatör ve entegrasyon dosyaları yok). İki paketteki uygulama aynı dosyadır. Doğrudan indirme bağlantıları README'nin başındadır.
 - Örnek uygulama güncellemeyi kendisi sorar: açılışta (açık kaldıkça 6 saatte bir) yayımlanmış son sürüme bakar; çalışan sürümden yenisi varsa aradaki sürümlerin notlarını gösterir ve güncellemeyi sorar. Onaylanınca paket indirilir, boyutu ve SHA-256 özeti doğrulanır, çalışan kopyanın yanına kendi klasörüne (`AskSampleApp-<sürüm>-<platform>`) kurulur ve yeni sürüm açılır. Eski klasöre dokunulmaz (içindeki `Kaynak` ve `Entegrasyon` üzerine yazılmaz); bağlantı ayarları ve kayıtlı lisans anahtarı yeni sürüme taşınır. Soru her açılışta yinelenir; "Daha sonra" denirse üst çubukta "Sürüm … yayımlandı" düğmesi kalır. İnternet yoksa denetim sessizce atlanır. Uygulama GitHub'a yalnızca sürüm listesini sorar; cihaz, lisans ya da bilgisayar bilgisi göndermez.
 - `ProductInfo.RepositoryUrl`: sürümlerin yayımlandığı depo adresi (`Directory.Build.props` içinde `RepositoryUrl`).
-- `scripts/Release.ps1`: sürümü GitHub'da yayımlar. CHANGELOG'daki sürüm bölümü sürüm notu olur; uygulamanın güncelleme penceresi de aynı notu gösterir.
 
 ## 1.0.2 — 2026-12-13
 
@@ -23,14 +44,14 @@ PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.
 - Örnek uygulama: satış sekmesi lisans satış türlerinden birini açıyorsa seçilebilir; seçilen türün (ve taksit sayısının) izni yoksa başlat düğmesi kapanır. Türlerin adı TSM ile aynı: "Vade farklı taksitli satış", "Puan kullanımı".
 - İşlem sonucu sorgusu (`RESULT`) ve cihaz durumu (`STATUS`) lisans işlemi değil protokol mesajıdır (`HELLO`, `PING` gibi): lisansı doğrulanmış her uygulamaya yanıtlanır. `AskOperations.Result` ve `AskOperations.Status` kaldırıldı; katalog 19 işlem. Örnek uygulamada sonuç sorgusu her lisansta açıktır. ASK 1.0.7 ve üstü bu kuralı uygular; ASK 1.0.6 ikisini lisansta arar.
 - Simülatör satış türlerini ASK gibi ayrı izinle denetler; sonuç ve durum sorgusunu lisanstan bağımsız yanıtlar.
-- Silme komutları harici protokolden çıktı: `DELETE_KEYS`, `DELETE_PARAMETERS`, `DELETE_REVERSALS`, `DELETE_BATCH` ve `DELETE_ADVICE` artık yalnızca TSM'den cihaza gönderilen uzak komut (TSM komutu) olarak çalışır; harici uygulamadan gelirse ASK bilinmeyen mesaj türü yanıtı verir. `AskOperations`'tan beş sabit ve `TerminalCommand`'dan `DeleteKeys`, `DeleteParameters`, `DeleteReversals`, `DeleteBatch`, `DeleteAdvice` değerleri kaldırıldı; katalog 19 işlem. Örnek uygulamada kurulum ve bakım listesinde yalnız anahtar değişimi, parametre indirme ve terminal kurulumu kaldı; silme düğmeleri ve onay kutusu kalktı. `KEY_EXCHANGE`, `PARAM_DOWNLOAD` ve `INSTALL_TERMINAL` değişmedi. Simülatör silme mesajlarını `UNKNOWN_TYPE` ile yanıtlar.
+- Silme komutları harici protokolden çıktı: harici uygulamadan gelirse ASK bilinmeyen mesaj türü (`UNKNOWN_TYPE`) yanıtı verir. `AskOperations`'tan beş sabit ve `TerminalCommand`'dan `DeleteKeys`, `DeleteParameters`, `DeleteReversals`, `DeleteBatch`, `DeleteAdvice` değerleri kaldırıldı; katalog 19 işlem. Örnek uygulamada kurulum ve bakım listesinde yalnız anahtar değişimi, parametre indirme ve terminal kurulumu kaldı; silme düğmeleri ve onay kutusu kalktı. `KEY_EXCHANGE`, `PARAM_DOWNLOAD` ve `INSTALL_TERMINAL` değişmedi. Simülatör silme mesajlarını `UNKNOWN_TYPE` ile yanıtlar.
 
 ## 1.0.1 — 2026-12-03
 
 - adb pakete girdi: örnek uygulamanın Windows paketinde ve `Payera.Ask.Client` NuGet paketinde gelir; NuGet paketi adb'yi kullanan uygulamanın derleme ve yayın çıktısına `platform-tools` klasörüyle kopyalar. Kasa bilgisayarında Android SDK ya da adb kurulu olmadan USB kablo ile bağlanılır.
 - USB cihaz listesi adb sunucusu yeni açıldığında boş gelmiyor (ilk taramada bir kez yeniden sorulur).
 - Cihaz bulunamadığında ve onay beklerken Payera Launcher'lı cihaza göre yol gösterilir: USB hata ayıklama servis menüsünden açılır, bilgisayar onayı yalnızca servis modunda verilir.
-- Wi-Fi için cihazda ASK 1.0.4 ya da üstü ve TSM'de `SocketLanEnabled` gerekir (ASK 1.0.3 sahada yerel ağı açmıyordu).
+- Wi-Fi için cihazda ASK 1.0.4 ya da üstü ve TSM'de `SocketLanEnabled` gerekir.
 - Örnek uygulama: "Lisans anahtarını kaydet" seçeneği. Anahtar bu bilgisayarda kullanıcı hesabına bağlı şifrelenir (Windows DPAPI; macOS ve Linux'ta yalnızca kullanıcının okuyabildiği dosya), seçim kaldırılınca silinir. Alan artık her açılışta `dev-license` ile dolmuyor.
 - Örnek uygulama: lisans anahtarındaki göz düğmesi odak başka alana geçince ters çalışmıyor; düğme imleci kutudan almıyor.
 - Ödeme sürerken cihazın `INTERNAL_ERROR` (soket, Bluetooth) ya da REST'in 504 `TIMEOUT` yanıtı artık "çekim yok" sayılmaz: `PaymentInterruptedException` fırlatılır, sonuç `RecoverPaymentAsync` ile alınır (çift çekim riski kapandı). Yeni kodlar: `AskErrorCodes.InternalError`, `Timeout`, `Forbidden`, `Busy`, `RequestTimeout`, `IsOutcomeUncertain`.

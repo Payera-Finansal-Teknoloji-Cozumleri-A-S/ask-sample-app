@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.1
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 //
@@ -195,7 +195,7 @@ class SaleLayerClient(
     fun sale(reference: String, amountKurus: Long, onStage: (String) -> Unit, onResult: (JSONObject) -> Unit) = send(
         JSONObject().put("Type", "SALE").put("Reference", reference).put("Amount", amountKurus).put("CurrencyCode", "949"),
         onEvent = { event -> onStage(event.optString("Status")) },   // PRESENT_CARD, ONLINE...
-        onReply = onResult,                                           // RESULT { Status, AuthCode, Pos {...} } ya da ERROR
+        onReply = onResult,                                           // RESULT { Status, AuthCode, Pos {...} } ya da ERROR (INTERNAL_ERROR'da sonucu result() ile sorun)
     )
 
     /**

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -30,7 +30,7 @@ public enum PosResultCode
     Error = 8,
 }
 
-/// <summary>TechPOS'un kurulum ve bakım komutları. Riskli işlemlerdir: lisansınız açıkça listelemelidir.</summary>
+/// <summary>TechPOS'un kurulum ve bakım komutları. Lisansınız açıkça listelemelidir.</summary>
 public enum TerminalCommand
 {
     /// <summary>Bankayla anahtar değişimi.</summary>

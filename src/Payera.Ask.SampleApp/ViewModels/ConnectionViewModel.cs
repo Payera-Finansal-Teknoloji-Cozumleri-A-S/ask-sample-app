@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -34,8 +34,12 @@ public sealed partial class ConnectionViewModel : ViewModelBase
         Port = saved.Port;
         RestPort = saved.RestPort;
         ClientId = saved.ClientId;
-        RememberLicenseKey = saved.RememberLicenseKey;
-        LicenseKey = saved.RememberLicenseKey ? licenseKeys.Load() ?? "" : "";
+        RememberLicenseKey = saved.KeepLicenseKey;
+        LicenseKey = saved.KeepLicenseKey ? licenseKeys.Load() ?? "" : "";
+        if (RememberLicenseKey && LicenseKey.Length == 0 && licenseKeys.Exists)
+        {
+            LicenseKeyNote = "Kayıtlı lisans anahtarı açılamadı. Anahtarı yeniden girin.";
+        }
         _savedSerial = saved.DeviceSerial;
         _savedBluetoothPort = saved.BluetoothPort;
 
@@ -69,7 +73,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase
     public bool IsRest { get => Kind == ConnectionKind.Rest; set { if (value) Kind = ConnectionKind.Rest; } }
 
     /// <summary>
-    /// GEÇİCİ: Bluetooth ve REST cihazda doğrulanana kadar ekranda sunulmaz. Kütüphanedeki taşıma sınıfları
+    /// Bluetooth ve REST cihazda doğrulanana kadar ekranda sunulmaz. Kütüphanedeki taşıma sınıfları
     /// (BluetoothTransport, RestTransport) durur; açmak için bu iki değeri true yapın.
     /// </summary>
     public static bool BluetoothOffered => false;
@@ -277,9 +281,17 @@ public sealed partial class ConnectionViewModel : ViewModelBase
     {
         if (_loaded && RememberLicenseKey)
         {
-            _licenseKeys.Save(value);
+            SaveLicenseKey();
         }
     }
+
+    /// <summary>Anahtar kaydedilemediğinde ya da kayıtlı anahtar açılamadığında kullanıcıya gösterilen açıklama.</summary>
+    [ObservableProperty]
+    public partial string? LicenseKeyNote { get; private set; }
+
+    private void SaveLicenseKey() => LicenseKeyNote = _licenseKeys.Save(LicenseKey.Trim())
+        ? null
+        : "Lisans anahtarı bu bilgisayara kaydedilemedi. Bir sonraki açılışta yeniden girmeniz gerekecek.";
 
     /// <summary>Lisans anahtarı bu bilgisayarda saklansın mı. Kapatılınca kayıtlı anahtar silinir.</summary>
     [ObservableProperty]
@@ -293,13 +305,14 @@ public sealed partial class ConnectionViewModel : ViewModelBase
         }
         if (value)
         {
-            _licenseKeys.Save(LicenseKey);
+            SaveLicenseKey();
         }
         else
         {
             _licenseKeys.Delete();
+            LicenseKeyNote = null;
         }
-        _settings.Save(_settings.Load() with { RememberLicenseKey = value });
+        _settings.Save(_settings.Load() with { KeepLicenseKey = value });
     }
 
     /// <summary>
@@ -325,7 +338,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase
     public partial string? Error { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsReady), nameof(IsNotReady), nameof(ModeText), nameof(LicenseText), nameof(AppVersionText))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsReady), nameof(IsNotReady), nameof(ModeText), nameof(LicenseText), nameof(AppVersionText), nameof(PaymentSerialText))]
     public partial DeviceStatus? Status { get; set; }
 
     /// <summary>Yeni ödeme alınır mı: <see cref="DeviceStatus.CanSell"/> (Available ve Busy değil).</summary>
@@ -349,9 +362,11 @@ public sealed partial class ConnectionViewModel : ViewModelBase
     /// <summary>Bu bağlantıdaki lisansın bitişi ve kalan günü (STATUS.License).</summary>
     public string LicenseText => Status?.License.Text() ?? "-";
 
-    /// <summary>Cihazdaki ASK sürümü (STATUS.AppVersion).</summary>
     /// <summary>Cihazdaki ASK'nın sürümü (STATUS.AppVersion). Bu uygulamanın sürümü değildir.</summary>
     public string AppVersionText => Status?.AppVersion ?? "-";
+
+    /// <summary>Cihazın ödeme seri numarası (STATUS.PaymentSerialNo); TSM'de tanımlı değilse "-".</summary>
+    public string PaymentSerialText => Status?.PaymentSerialNo ?? "-";
 
     /// <summary>Açık bağlantıda gelen lisans reddi; lisans yeniden kabul edilince kaybolur.</summary>
     public string? LicenseWarning => Session.LicenseWarning;
@@ -389,10 +404,14 @@ public sealed partial class ConnectionViewModel : ViewModelBase
             RestPort = RestPort,
             BluetoothPort = SelectedBluetoothPort,
             ClientId = ClientId.Trim(),
-            RememberLicenseKey = RememberLicenseKey,
+            KeepLicenseKey = RememberLicenseKey,
             DeviceSerial = SelectedUsbDevice?.Serial,
         };
         _settings.Save(settings);
+        if (RememberLicenseKey)
+        {
+            SaveLicenseKey();
+        }
 
         try
         {

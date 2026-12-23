@@ -1,6 +1,6 @@
 # Örnek uygulama ve simülatör
 
-> Payera ASK Örnek Uygulama · Sürüm 1.0.3 · [Ana sayfa](../README.md)
+> Payera ASK Örnek Uygulama · Sürüm 1.0.4 · [Ana sayfa](../README.md)
 
 Paketlerde ne olduğu, cihaz olmadan nasıl deneneceği, ekranda neyin nerede durduğu ve uygulamanın kendini nasıl güncellediği.
 
@@ -10,8 +10,8 @@ Her sürüm **[GitHub'daki sürümler sayfasında](https://github.com/Payera-Fin
 
 | Paket | Kimler için | İçinde ne var |
 |---|---|---|
-| **Uygulama**<br>`AskSampleApp-<sürüm>-win-x64-uygulama.zip`<br>[İndir · Sürüm 1.0.3](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64-uygulama.zip) | Uygulamayı yalnızca kullanacaklar: saha testi, deneme | `AskSampleApp.exe`, `BENIOKU.txt` ve USB kablo için `platform-tools/` (adb). Kaynak kod, simülatör ve entegrasyon dosyaları yoktur. |
-| **Tam paket**<br>`AskSampleApp-<sürüm>-win-x64.zip`<br>[İndir · Sürüm 1.0.3](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64.zip) | Yazılım evleri | Aşağıdaki tablonun tamamı. |
+| **Uygulama**<br>`AskSampleApp-<sürüm>-win-x64-uygulama.zip`<br>[İndir · Sürüm 1.0.4](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.4/AskSampleApp-1.0.4-win-x64-uygulama.zip) | Uygulamayı yalnızca kullanacaklar: saha testi, deneme | `AskSampleApp.exe`, `BENIOKU.txt` ve USB kablo için `platform-tools/` (adb). Kaynak kod, simülatör ve entegrasyon dosyaları yoktur. |
+| **Tam paket**<br>`AskSampleApp-<sürüm>-win-x64.zip`<br>[İndir · Sürüm 1.0.4](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.4/AskSampleApp-1.0.4-win-x64.zip) | Yazılım evleri | Aşağıdaki tablonun tamamı. |
 
 İki paketteki `AskSampleApp.exe` aynı dosyadır. Örnek uygulama yeni sürümü kendisi haber verir: açılışta yayımlanmış son sürüme bakar, yenisi varsa değişiklikleri gösterip güncellemeyi sorar ([Güncelleme denetimi](#güncelleme-denetimi)).
 
@@ -79,7 +79,7 @@ Kaynak koddan çalıştırırken seçenekler `--` işaretinden sonra gelir: `dot
 ![Örnek uygulama: simülatöre bağlı, onaylanmış bir satış](images/uygulama.png)
 
 - **Sol:** Cihaza bağlanma (Wi-Fi/Ethernet, USB kablo; Bluetooth ve REST şimdilik kapalı, `ConnectionViewModel.BluetoothOffered` / `RestOffered`). Bağlanınca cihazın seri no'su, ödeme alıp alamayacağı, kipi ve hizmet dışı nedeni, lisans süresi, ASK sürümü ve gecikmesi. Altında terminal işlemleri (gün sonu, son fiş, banka listesi, terminal bilgisi, kesinti kurtarma, POS menüsü) ve kurulum-bakım komutları; lisansın izin vermediği soluk.
-- **Bağlantı ayarları** (yol, IP, port, istemci kodu, USB cihazı) kullanıcı klasörüne kaydedilir (Windows: `%AppData%\Payera\AskSampleApp\settings.json`). İstemci kodu yazıldığı anda kaydedilir. **Lisans anahtarı diske yazılmaz**; alandaki göz düğmesi anahtarı görmeyi sağlar, bağlanınca yeniden gizlenir. Kendi uygulamanızda anahtarı işletim sisteminin gizli deposunda (Windows: DPAPI / Credential Manager, macOS: Keychain) tutun.
+- **Bağlantı ayarları** (yol, IP, port, istemci kodu, USB cihazı) kullanıcı klasörüne kaydedilir (Windows: `%AppData%\Payera\AskSampleApp\settings.json`). İstemci kodu yazıldığı anda kaydedilir. **Lisans anahtarı "Lisans anahtarını kaydet" seçiliyse saklanır (baştan seçilidir):** Windows'ta kullanıcı hesabınıza bağlı şifrelenir (DPAPI), macOS ve Linux'ta yalnızca sizin okuyabildiğiniz bir dosyaya yazılır; seçimi kaldırınca silinir. Alandaki göz düğmesi anahtarı görmeyi sağlar, bağlanınca yeniden gizlenir. Kendi uygulamanızda anahtarı işletim sisteminin gizli deposunda (Windows: DPAPI / Credential Manager, macOS: Keychain) tutun.
 - **Orta:** Satış, ön provizyon, iptal, iade ve sorgu (ASK'daki sonuç ya da TechPOS'taki işlem). Enter işlemi başlatır.
 - **Sağ:** Cihazın o anki durumu (kart bekleniyor, provizyon bekleniyor) ve işlem bitince TechPOS'un fişi ile kart, RRN, işlem no, batch, banka, terminal ve işyeri bilgisi. Fiş kopyalanıp kaydedilebilir. Esc beklemeyi bırakır.
 - **Alt:** Son işlemler (onaylı satış buradan iptal ya da iade edilir) ve mesaj trafiği: cihazla aradaki ham JSON, oluş sırasıyla; arama, kopyalama, `.txt` / `.jsonl` kaydetme.

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -13,7 +13,7 @@ using Payera.Ask.Simulator;
 //   --rest-port 9200                Yerel REST kanalını da aç (POST /v1/messages)
 //   --discovery-port 9001           Cihaz bulma sorularının UDP portu (varsayılan 9001)
 //   --no-discovery                  Cihaz bulma sorularını yanıtlama (ASK 1.0.4 öncesi gibi)
-//   --operations SALE,VOID,RESULT   Kısıtlı lisans: yalnızca bu işlemler
+//   --operations SALE,VOID,REFUND   Kısıtlı lisans: yalnızca bu işlemler
 //   --print-owner 2                 TSM PrintOwner: 1 cihaz basar, 2 fişi harici uygulama basar (SlipText), 3 kimse
 //   --eod-remote-off                TSM'de uzaktan gün sonu kapalı (END_OF_DAY → OPERATION_NOT_ALLOWED)
 //   --card-wait 60                  TSM CardWaitTimeoutSec
@@ -55,7 +55,7 @@ var options = new SimulatorOptions
     Port = port,
     RestPort = restPort,
     DiscoveryPort = discoveryPort,
-    Operations = operations,
+    Operations = operations is { Length: > 0 } ? operations : null,
     PrintOwner = printOwner,
     EndOfDayRemoteEnabled = !Flag("--eod-remote-off"),
     CardWaitTimeoutSec = cardWait,

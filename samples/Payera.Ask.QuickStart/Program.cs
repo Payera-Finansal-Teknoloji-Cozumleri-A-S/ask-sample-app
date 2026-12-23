@@ -1,19 +1,19 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
 using Payera.Ask.Client;
 using Payera.Ask.Client.Transport;
 
-// En kısa doğru entegrasyon (ASK 0.2.3, protokol 2). .NET 8 ve .NET Framework 4.8 için derlenir; ikisinde de aynı kod.
+// En kısa doğru entegrasyon (ASK protokol 2). .NET 8 ve .NET Framework 4.8 için derlenir; ikisinde de aynı kod.
 //
 // Önce simülatörü açın (cihaz yerine geçer):
 //   dotnet run --project tools/Payera.Ask.Simulator -- --rest-port 9200
 // Sonra bağlantı yolunu seçerek çalıştırın:
 //   dotnet run --project samples/Payera.Ask.QuickStart -f net8.0 -- tcp 127.0.0.1 9000 125,50    Wi-Fi / Ethernet
 //   dotnet run --project samples/Payera.Ask.QuickStart -f net8.0 -- usb                           USB kablo (adb)
-//   dotnet run --project samples/Payera.Ask.QuickStart -f net8.0 -- usb PAX123456                 USB, birden çok cihazdan biri (seri no)
+//   dotnet run --project samples/Payera.Ask.QuickStart -f net8.0 -- usb 123456789                 USB, birden çok cihazdan biri (seri no)
 //   dotnet run --project samples/Payera.Ask.QuickStart -f net8.0 -- bt COM5                       Bluetooth (eşleşmiş cihazın portu)
 //   dotnet run --project samples/Payera.Ask.QuickStart -f net8.0 -- rest 127.0.0.1 9200           Yerel REST (HTTP)
 //   (.NET Framework için -f net48)

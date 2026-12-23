@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -38,7 +38,7 @@ namespace Payera.Ask.Client;
 /// </remarks>
 public sealed class AskClient : IAsyncDisposable
 {
-    /// <summary>Bu kütüphanenin konuştuğu protokol sürümü (ASK 0.2.x). <c>HELLO</c> ile gönderilir.</summary>
+    /// <summary>Bu kütüphanenin konuştuğu protokol sürümü. <c>HELLO</c> ile gönderilir.</summary>
     public const int ProtocolVersion = 2;
 
     private readonly IAskTransport _transport;
@@ -508,7 +508,7 @@ public sealed class AskClient : IAsyncDisposable
         return await SendAsync(new SimpleMessage(MessageTypes.AcquirerList), MessageTypes.AcquirerList, _options.RequestTimeout, WireMapping.ToAcquirers, cancellationToken).ConfigureAwait(false);
     }
 
-    // ------------------------------------------------------------------ Riskli işlemler
+    // ------------------------------------------------------------------ Ayrı izin isteyen işlemler
     // Lisans açıkça listelediğinde çalışır; listelenmemişse OPERATION_NOT_ALLOWED. Her çalışma TSM'de kayıt bırakır.
 
     /// <summary>

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.0
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 //
@@ -92,6 +92,7 @@ async function restRequest(host, port, message) {
     signal: AbortSignal.timeout(16 * 60_000), // ödeme yanıtı en çok 15 dakika beklenir
   });
   const body = await response.json();
+  // Reply yoksa HTTP katmanının hatasıdır. 504 TIMEOUT ve 500 INTERNAL_ERROR'da ödeme yapılmış olabilir: RESULT ile sorun.
   if (!body.Reply) throw new Error(`REST HTTP ${response.status}: ${body.Code} ${body.Message}`);
   return body; // 401'de Reply bir ERROR'dur (LICENSE_INVALID...)
 }
@@ -100,8 +101,13 @@ async function restRequest(host, port, message) {
 
 /** Sonucu kasiyere anlatır. Pos: TechPOS'un yanıtı (kart no maskeli). */
 function show(result) {
+  if (result.Type === "ERROR" && ["INTERNAL_ERROR", "IN_PROGRESS", "DUPLICATE_REFERENCE"].includes(result.Code)) {
+    // Çekim yapılmış olabilir: yeni ödeme açmayın, aynı referansın sonucunu { Type: "RESULT", Reference, Wait: 20 } ile sorun.
+    console.log(`Sonuç belli değil, sorgulayın: ${result.Code} ${result.Message}`);
+    return;
+  }
   if (result.Type === "ERROR") {
-    // İşlem başlamadı, çekim yok: Code'a göre davranın (DEVICE_BUSY, OPERATION_NOT_ALLOWED, DUPLICATE_REFERENCE...).
+    // İşlem başlamadı, çekim yok: Code'a göre davranın (DEVICE_BUSY, OPERATION_NOT_ALLOWED, INVALID_REQUEST...).
     console.log(`İşlem yapılmadı: ${result.Code} ${result.Message}`);
     return;
   }

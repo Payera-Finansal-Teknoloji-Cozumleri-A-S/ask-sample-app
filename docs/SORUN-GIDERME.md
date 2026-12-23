@@ -1,6 +1,6 @@
 # Sorun giderme
 
-> Payera ASK Örnek Uygulama · Sürüm 1.0.3 · [Ana sayfa](../README.md)
+> Payera ASK Örnek Uygulama · Sürüm 1.0.4 · [Ana sayfa](../README.md)
 
 Belirtiyi bulun, yanındaki çözümü deneyin. Tırnak içindekiler uygulamanın gösterdiği iletilerdir; `LICENSE_INVALID` gibi büyük harfli adlar cihazın döndürdüğü hata kodlarıdır.
 
@@ -32,7 +32,7 @@ Belirtiyi bulun, yanındaki çözümü deneyin. Tırnak içindekiler uygulamanı
 | `LICENSE_INVALID` | İstemci kimliği ya da lisans anahtarı yanlış ya da lisans TSM'de kaldırıldı. `dev` / `dev-license` yalnızca TSM'den henüz lisans almamış geliştirme yapısında geçer; cihaz TSM'den lisans aldıysa orada tanımlı değerleri kullanın. Bağlıyken de gelebilir. |
 | `LICENSE_EXPIRED`, `CHANNEL_DISABLED` | Lisansın süresi (tolerans dahil) doldu ya da lisans bu kanalı kapsamıyor. Bağlıyken de, herhangi bir istekte gelebilir; lisans TSM'de düzelince aynı bağlantı çalışır. |
 | `CHANNEL_DISABLED` | Lisansınız bu kanalı (soket, Bluetooth, REST, AIDL) kapsamıyor ya da AIDL'de imza listesi boş. TSM'de lisansın `Channels` listesine ekletin. |
-| `OPERATION_NOT_ALLOWED` | Lisans bu işleme izin vermiyor (`Message` işlemin adını söyler) ya da (gün sonunda) TSM'de uzaktan gün sonu kapalı. İzinli işlemler `ConnectAsync`'in döndürdüğü `DeviceInfo.Operations` listesindedir; adlar `AskOperations` sabitleridir (ör. `device.Supports(AskOperations.EndOfDay)`). Katalog 28 işlemdir (18'i TechPOS'un ödeme işlem türleri); satış türleri ayrı izindir (`Sale` tek çekim, `Installment`, `VariableInstallment`, `PointsSale`); asıl işlemle ya da TechPOS numarasıyla iade `RefundWithRrn`, bu uygulamadan açılmış ön provizyonun iptali `PreAuthVoid` ister; riskli olanlar (`AskOperations.Risky`) lisansta açıkça listelenmelidir. `AskOperations.Unsupported` işlemleri TechPOS henüz istemeye açmadı: lisansta olsa da `Supports` false döner. |
+| `OPERATION_NOT_ALLOWED` | Lisans bu işleme izin vermiyor (`Message` işlemin adını söyler) ya da (gün sonunda) TSM'de uzaktan gün sonu kapalı. İzinli işlemler `ConnectAsync`'in döndürdüğü `DeviceInfo.Operations` listesindedir; adlar `AskOperations` sabitleridir (ör. `device.Supports(AskOperations.EndOfDay)`). Katalog 28 işlemdir (18'i TechPOS'un ödeme işlem türleri); satış türleri ayrı izindir (`Sale` tek çekim, `Installment`, `VariableInstallment`, `PointsSale`); asıl işlemle ya da TechPOS numarasıyla iade `RefundWithRrn`, bu uygulamadan açılmış ön provizyonun iptali `PreAuthVoid` ister; terminal bakım komutları (`AskOperations.Risky`) lisansta açıkça listelenmelidir. `AskOperations.Unsupported` işlemleri TechPOS henüz istemeye açmadı: lisansta olsa da `Supports` false döner. |
 
 ## Ödeme ve cihaz durumu
 

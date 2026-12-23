@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -16,7 +16,7 @@ using System.Text.RegularExpressions;
 
 namespace Payera.Ask.Simulator;
 
-/// <summary>Simülatör ayarları. Değerler ASK 0.2.3'ün ve TSM parametrelerinin varsayılanlarıdır.</summary>
+/// <summary>Simülatör ayarları. Değerler ASK 1.0.9'un ve TSM parametrelerinin varsayılanlarıdır.</summary>
 public sealed record SimulatorOptions
 {
     /// <summary>Dinlenecek port. 0: sistem boş bir port seçer (testler için).</summary>
@@ -34,8 +34,11 @@ public sealed record SimulatorOptions
     /// <summary>Bu süre boyunca veri gelmeyen bağlantı kapatılır. ASK'da 15 dakika.</summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>Bu süre içinde geçerli <c>HELLO</c> göndermeyen bağlantı kapatılır. ASK'da 10 saniye.</summary>
+    public TimeSpan HelloTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
     /// <summary>
-    /// Lisansın işlem listesi. Verilmezse geliştirme lisansı gibi katalogdaki 19 işlemin hepsi. HELLO_OK'ta katalogla
+    /// Lisansın işlem listesi. Verilmezse geliştirme lisansı gibi katalogdaki 28 işlemin hepsi; boş liste hiçbir işleme izin vermez. HELLO_OK'ta katalogla
     /// kesişimi döner; listede olmayan işlem <c>OPERATION_NOT_ALLOWED</c> alır. <c>RESULT</c> ve <c>STATUS</c> lisans işlemi
     /// değildir, her zaman yanıtlanır. Kısıtlı bir lisansı taklit etmek için, ör. <c>["SALE", "VOID", "REFUND"]</c>.
     /// </summary>
@@ -72,14 +75,14 @@ public sealed record SimulatorOptions
     public int LicenseGraceDays { get; init; }
 
     /// <summary><c>STATUS.AppVersion</c>: taklit edilen ASK sürümü.</summary>
-    public string AppVersion { get; init; } = "0.2.3";
+    public string AppVersion { get; init; } = "1.0.9";
 
     /// <summary>Konsola yazılan olaylar.</summary>
     public Action<string> Log { get; init; } = _ => { };
 }
 
 /// <summary>
-/// Ara Satış Katmanı'nın (ASK 0.2.3, protokol sürümü 2) davranışını taklit eden TCP ve yerel REST sunucusu. Mesajların biçimi,
+/// Ara Satış Katmanı'nın (ASK 1.0.9, protokol sürümü 2) davranışını taklit eden TCP ve yerel REST sunucusu. Mesajların biçimi,
 /// kontrol sırası ve hata kodları ASK'daki <c>MessageSession</c>, <c>SaleService</c> ve <c>TerminalService</c> ile aynıdır.
 /// </summary>
 /// <remarks>
@@ -109,6 +112,10 @@ public sealed class AskSimulator(SimulatorOptions options)
     private const int MaxResultWaitSec = 30;
     private const int MaxNesting = 32;
     private const int MinCardWaitSec = 10;
+
+    /// <summary>Bir bağlantıda bu kadar lisans reddinden sonra bağlantı kapatılır (ASK LicenseAttempts).</summary>
+    private const int MaxFailedHellos = 5;
+    private const string PaymentSerialNo = "PMRSIM000001";
     private const string DeviceSerial = "SIM00000001";
     private const string TerminalNo = "SIM10001";
     private const string MerchantNo = "000000000777";
@@ -186,7 +193,7 @@ public sealed class AskSimulator(SimulatorOptions options)
 
     /// <summary>
     /// Launcher cihazı hizmet dışı bildirdi (kip 2); değer nedendir: <c>STATUS</c>, <c>MERCHANT</c>, <c>COMMAND</c>,
-    /// <c>NTP</c>, <c>SAFE_MODE</c>, <c>NOT_ENROLLED</c>. Boş: hizmette.
+    /// <c>NTP</c>, <c>SAFE_MODE</c>, <c>SERVICE_MODE</c>, <c>NOT_ENROLLED</c>... Boş: hizmette.
     /// </summary>
     public string? OutOfService { get; set; }
 
@@ -214,7 +221,7 @@ public sealed class AskSimulator(SimulatorOptions options)
     /// <summary>Cihaz bulma soruları dinlenmeye başlayınca gerçek UDP portunu verir.</summary>
     public Task<int> DiscoveryListening => _discoveryListening.Task;
 
-    /// <summary>İptal edilene kadar dinler. Aynı anda tek istemci: yeni bağlantı eskisinin yerini alır (ASK ile aynı).</summary>
+    /// <summary>İptal edilene kadar dinler. Aynı anda tek istemci: yeni bağlantı geçerli HELLO gönderince eskisinin yerini alır (ASK ile aynı).</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         // İki port da açılışta bağlanır: dolu port arka planda sessizce kaybolmaz, hemen ve adıyla bildirilir.
@@ -249,7 +256,6 @@ public sealed class AskSimulator(SimulatorOptions options)
             {
                 var socket = await listener.AcceptSocketAsync(cancellationToken);
                 socket.NoDelay = true;
-                Interlocked.Exchange(ref _client, socket)?.Close();
                 options.Log($"İstemci bağlandı: {socket.RemoteEndPoint}");
                 _ = Task.Run(() => ServeAsync(socket, cancellationToken), cancellationToken);
             }
@@ -268,7 +274,16 @@ public sealed class AskSimulator(SimulatorOptions options)
     {
         var stream = new NetworkStream(socket, ownsSocket: true);
         var writeLock = new SemaphoreSlim(1, 1);
-        var session = new Session();
+        var session = new Session
+        {
+            // Lisansı geçen bağlantı istemci olur; önceki istemci ancak o zaman kapatılır.
+            OnAuthenticated = () =>
+            {
+                var previous = Interlocked.Exchange(ref _client, socket);
+                if (previous != socket) previous?.Close();
+            },
+        };
+        var connected = System.Diagnostics.Stopwatch.StartNew();
 
         async Task Send(JsonObject message)
         {
@@ -301,18 +316,28 @@ public sealed class AskSimulator(SimulatorOptions options)
             while (true)
             {
                 using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                idle.CancelAfter(options.IdleTimeout);
+                // Doğrulanmamış bağlantının ömrü bağlandığı andan sayılır; gönderdiği mesajlar süreyi uzatmaz.
+                var helloLeft = options.HelloTimeout - connected.Elapsed;
+                var limit = session.ClientId is null && helloLeft < options.IdleTimeout ? helloLeft : options.IdleTimeout;
+                idle.CancelAfter(limit > TimeSpan.Zero ? limit : TimeSpan.Zero);
                 var frame = await ReadFrameAsync(stream, idle.Token);
                 if (frame is null)
                 {
                     break;
                 }
                 Handle(frame, session, Send);
+                if (session.FailedHellos >= MaxFailedHellos)
+                {
+                    // Son ret yanıtının yazılması beklenir, sonra bağlantı kapatılır.
+                    await writeLock.WaitAsync(cancellationToken);
+                    options.Log("Çok sayıda lisans reddi, bağlantı kapatılıyor");
+                    break;
+                }
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            options.Log("Bağlantı uzun süre sessiz kaldı, kapatılıyor");
+            options.Log(session.ClientId is null ? "HELLO süresinde gelmedi, bağlantı kapatılıyor" : "Bağlantı uzun süre sessiz kaldı, kapatılıyor");
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidDataException or SocketException)
         {
@@ -455,7 +480,7 @@ public sealed class AskSimulator(SimulatorOptions options)
         try
         {
             var (method, path, headers, body) = await ReadHttpAsync(stream, cancellationToken);
-            var (status, json) = (method, path) switch
+            var (status, json) = RefuseHttp(method, path, headers, ((IPEndPoint)socket.LocalEndPoint!).Address) ?? (method, path) switch
             {
                 ("GET", "/v1/health") => (200, "{\"Status\":\"UP\"}"),
                 ("POST", "/v1/messages") => await ExchangeAsync(headers, body, cancellationToken),
@@ -472,6 +497,53 @@ public sealed class AskSimulator(SimulatorOptions options)
         {
             // İstemci gitti ya da istek bozuk.
         }
+    }
+
+    /// <summary>
+    /// ASK'nın HTTP katmanındaki retleri: tarayıcıdan gelen istek (<c>Origin</c>) ve ad taşıyan <c>Host</c> 403; mesajda
+    /// JSON olmayan gövde 415, uzunluğu bildirilmeyen 411, 64 KB'tan büyük 413. Kabul ediliyorsa null.
+    /// </summary>
+    private static (int Status, string Json)? RefuseHttp(string method, string path, Dictionary<string, string> headers, IPAddress local)
+    {
+        if (headers.ContainsKey("origin"))
+        {
+            return (403, HttpError("FORBIDDEN", "Tarayıcıdan gelen istek kabul edilmez"));
+        }
+        if (!HostAllowed(headers.GetValueOrDefault("host"), local))
+        {
+            return (403, HttpError("FORBIDDEN", "Host yalnızca localhost, 127.0.0.1 ya da [::1] olabilir"));
+        }
+        if ((method, path) != ("POST", "/v1/messages"))
+        {
+            return null;
+        }
+        var type = headers.GetValueOrDefault("content-type", "").Split(';', StringSplitOptions.TrimEntries);
+        var charset = type.Skip(1).FirstOrDefault(p => p.StartsWith("charset=", StringComparison.OrdinalIgnoreCase));
+        if (!type[0].Equals("application/json", StringComparison.OrdinalIgnoreCase)
+            || (charset is not null && !charset["charset=".Length..].Trim('"', ' ').Equals("utf-8", StringComparison.OrdinalIgnoreCase)))
+        {
+            return (415, HttpError("UNSUPPORTED_MEDIA_TYPE", "Content-Type application/json olmalı"));
+        }
+        if (!int.TryParse(headers.GetValueOrDefault("content-length"), out var length) || length < 0 || headers.ContainsKey("transfer-encoding"))
+        {
+            return (411, HttpError("LENGTH_REQUIRED", "Content-Length gerekli"));
+        }
+        return length > MaxFrameBytes ? (413, HttpError("PAYLOAD_TOO_LARGE", "Gövde en fazla 64 KB olabilir")) : null;
+    }
+
+    /// <summary>Host başlığı yoksa, geri döngüyse ya da bağlantının geldiği cihaz adresiyse kabul edilir.</summary>
+    private static bool HostAllowed(string? host, IPAddress local)
+    {
+        if (host is null)
+        {
+            return true;
+        }
+        if (!Uri.TryCreate($"http://{host}", UriKind.Absolute, out var uri) || uri.PathAndQuery != "/")
+        {
+            return false;
+        }
+        return uri.Host == "localhost"
+            || (IPAddress.TryParse(uri.Host.Trim('[', ']'), out var address) && (IPAddress.IsLoopback(address) || address.Equals(local)));
     }
 
     /// <summary>İstek satırı, başlıklar (küçük harf) ve Content-Length kadar gövde.</summary>
@@ -495,7 +567,7 @@ public sealed class AskSimulator(SimulatorOptions options)
             .Where(p => p.Length == 2)
             .GroupBy(p => p[0].Trim().ToLowerInvariant())
             .ToDictionary(g => g.Key, g => g.First()[1].Trim());
-        var length = headers.TryGetValue("content-length", out var value) && int.TryParse(value, out var n) ? Math.Clamp(n, 0, MaxFrameBytes) : 0;
+        var length = headers.TryGetValue("content-length", out var value) && int.TryParse(value, out var n) ? Math.Clamp(n, 0, 1024 * 1024) : 0;
         var body = new byte[length];
         await stream.ReadExactlyAsync(body, cancellationToken);
         return (request[0], request.Length > 1 ? request[1] : "/", headers, body);
@@ -670,7 +742,7 @@ public sealed class AskSimulator(SimulatorOptions options)
     }
 
     /// <summary>Lisansın işlem listesi verilmediyse geliştirme lisansı gibi her işlem açıktır.</summary>
-    private bool Allows(string operation) => options.Operations is not { Count: > 0 } list || list.Contains(operation);
+    private bool Allows(string operation) => options.Operations is not { } list || list.Contains(operation);
 
     private static JsonObject NotAllowed(string? id, string operation) =>
         Error(id, "OPERATION_NOT_ALLOWED", $"Bu lisansla izin verilmeyen işlem: {operation}");
@@ -684,14 +756,17 @@ public sealed class AskSimulator(SimulatorOptions options)
         var clientId = Text(message, "ClientId") ?? "";
         if (!options.Licenses.TryGetValue(clientId, out var key) || key != Text(message, "LicenseKey"))
         {
+            session.FailedHellos++;
             return Error(id, "LICENSE_INVALID", "Lisans doğrulanamadı");
         }
         if (LicenseProblem() is { } code)
         {
+            session.FailedHellos++;
             return Error(id, code, "Lisans doğrulanamadı");
         }
 
         session.ClientId = clientId;
+        session.OnAuthenticated?.Invoke();
         var reply = Envelope("HELLO_OK", id);
         reply["DeviceSerial"] = DeviceSerial;
         reply["ProtocolVersion"] = ProtocolVersion;
@@ -737,6 +812,7 @@ public sealed class AskSimulator(SimulatorOptions options)
     /// <summary>İşin başlamama nedeni (ASK'daki DeviceGate); kabul ediliyorsa null.</summary>
     private string? Unavailable(bool needsService = true, bool needsSetup = true) => this switch
     {
+        { OutOfService: "SERVICE_MODE", SecurityLock: false } when needsService => "Cihaz servis modunda",
         _ when needsService && (OutOfService is not null || SecurityLock) => "Cihaz hizmet dışı",
         { PosConnected: false } => "Ödeme uygulaması hazır değil",
         { PosSetupComplete: false } when needsSetup => "Ödeme uygulamasının kurulumu tamamlanmadı",
@@ -764,6 +840,7 @@ public sealed class AskSimulator(SimulatorOptions options)
         reply["OutOfServiceReason"] = reason;
         reply["License"] = LicenseTerm();
         reply["AppVersion"] = options.AppVersion;
+        reply["PaymentSerialNo"] = PaymentSerialNo;
         return reply;
     }
 
@@ -792,12 +869,6 @@ public sealed class AskSimulator(SimulatorOptions options)
             await send(Error(id, "INVALID_REQUEST", $"Bilinmeyen SaleType: {saleType}"));
             return;
         }
-        if (type == "SALE" && saleType == "INSTALLMENT" && installment < 2)
-        {
-            await send(Error(id, "INVALID_REQUEST", "Taksitli satışta Installment en az 2 olmalı"));
-            return;
-        }
-
         var command = new Transaction(
             Id: Guid.CreateVersion7().ToString(),
             Operation: kind.Operation,
@@ -818,11 +889,7 @@ public sealed class AskSimulator(SimulatorOptions options)
         // Sayı olmayan Timeout sıfır sayılır ve geçersiz istek olarak reddedilir.
         long? timeout = message["Timeout"] is null ? null : Long(message, "Timeout") ?? 0;
 
-        if (Invalid(command, timeout) is { } problem)
-        {
-            await send(Error(id, "INVALID_REQUEST", problem));
-            return;
-        }
+        // Lisans izni alanlardan önce denetlenir: izni olmayan istemci alan hatasıyla oyalanmaz.
         // Satış türleri ayrı izindir (ASK PaymentCommand.licensedOperation): taksit, vade farkı ve puan kendi adını ister.
         // Asıl işlemle ya da TechPOS numarasıyla iade RRN ile iadedir. İptalde ön provizyon iptali izni de ilk denetimi
         // geçirir; izin asıl işlem bulununca kesinleşir.
@@ -839,6 +906,16 @@ public sealed class AskSimulator(SimulatorOptions options)
         if (!Allows(licensed) && !(command.Operation == "VOID" && Allows("PRE_AUTH_VOID")))
         {
             await send(NotAllowed(id, licensed));
+            return;
+        }
+        if (type == "SALE" && saleType == "INSTALLMENT" && installment < 2)
+        {
+            await send(Error(id, "INVALID_REQUEST", "Taksitli satışta Installment en az 2 olmalı"));
+            return;
+        }
+        if (Invalid(command, timeout) is { } problem)
+        {
+            await send(Error(id, "INVALID_REQUEST", problem));
             return;
         }
 
@@ -905,7 +982,10 @@ public sealed class AskSimulator(SimulatorOptions options)
             await send(Event(id, 3, "ONLINE", "PROCESSING", "Bankaya bağlanılıyor"));
             await Task.Delay(options.HostDelay);
 
-            var completed = Complete(command);
+            var completed = Complete(command) with
+            {
+                VoidsPreAuth = command.Operation == "VOID" && FindOriginal(clientId, command)?.Operation is "PRE_AUTH" or "PRE_AUTH_CLOSE",
+            };
             _transactions[key] = completed;
             _last = completed;
             AddToBatch(clientId, completed);
@@ -1055,7 +1135,7 @@ public sealed class AskSimulator(SimulatorOptions options)
         return reply;
     }
 
-    /// <summary>TechPOS'un PosResponse'u, ASK'nın gönderdiği haliyle (ASK 0.2.3).</summary>
+    /// <summary>TechPOS'un PosResponse'u, ASK'nın gönderdiği haliyle.</summary>
     private JsonObject PosOf(Transaction t, bool printed = false)
     {
         var approved = t.Outcome == "APPROVED";
@@ -1077,14 +1157,14 @@ public sealed class AskSimulator(SimulatorOptions options)
             ["BankReferenceNo"] = t.Rrn is { } rrn ? $"0001{rrn}" : null,
             ["RefundBankReferenceNo"] = null,
             ["TransDateTime"] = t.CompletedAt?.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture),
-            ["MaskedPan"] = reachedHost ? "454360******1234" : null,
+            ["MaskedPan"] = reachedHost ? "000000******1234" : null,
             ["CardType"] = reachedHost ? "C" : null,
             ["OnusType"] = reachedHost ? "O" : null,
             ["IssuerId"] = reachedHost ? "0001" : null,
             ["AcquirerId"] = t.AcquirerId ?? "0001",
             ["MerchantNo"] = MerchantNo,
             ["TerminalNo"] = TerminalNo,
-            ["PaymentSerialNo"] = "SIM0000PAY",
+            ["PaymentSerialNo"] = PaymentSerialNo,
             ["OperationCode"] = reachedHost ? "L11" : null,
             ["TransactionType"] = TransactionType(t),
             ["LoyaltyPointAmount"] = t.Kind == "POINTS" && approved ? t.Amount : 0,
@@ -1104,8 +1184,8 @@ public sealed class AskSimulator(SimulatorOptions options)
     {
         ("SALE", "POINTS") => "loyaltyPointsUsage",
         ("SALE", "VARIABLE") => "lateChargeInstallment",
-        ("SALE", _) => "sale",
-        ("VOID", _) => "cancel",
+        ("SALE", _) => t.Installment > 1 ? "loyaltyInstallment" : "sale",
+        ("VOID", _) => t.VoidsPreAuth ? "preAuthorizationCancel" : "cancel",
         ("REFUND", _) => t.OriginalReference is null && t.ReferenceNumber is null ? "refund" : "refundWithRRN",
         ("PRE_AUTH", _) => "preAuthorization",
         ("PRE_AUTH_CLOSE", _) => "preAuthorizationClose",
@@ -1134,7 +1214,7 @@ public sealed class AskSimulator(SimulatorOptions options)
         return reply;
     }
 
-    /// <summary>Terminal bilgisi (riskli; lisans açıkça listelemeli).</summary>
+    /// <summary>Terminal bilgisi (lisans açıkça listelemeli).</summary>
     private JsonObject PropertiesInfo(string? id)
     {
         if (Unavailable(needsService: false, needsSetup: false) is { } reason)
@@ -1142,7 +1222,7 @@ public sealed class AskSimulator(SimulatorOptions options)
             return Error(id, "DEVICE_UNAVAILABLE", reason);
         }
         var reply = Envelope("PROPERTIES_INFO", id);
-        reply["PaymentSerialNo"] = "SIM0000PAY";
+        reply["PaymentSerialNo"] = PaymentSerialNo;
         reply["MerchantNo"] = MerchantNo;
         reply["TerminalNo"] = TerminalNo;
         reply["BatchNo"] = _batchNo.ToString("D6", CultureInfo.InvariantCulture);
@@ -1215,7 +1295,7 @@ public sealed class AskSimulator(SimulatorOptions options)
         }
     }
 
-    /// <summary>TechPOS'un fiş verisi: ÖKC serbest fiş isteğinin gövdesi (FONT1 32, FONT2 48 sütun, boşluklarla hizalı).</summary>
+    /// <summary>TechPOS'un fiş verisi: cihaz serbest fiş isteğinin gövdesi (FONT1 32, FONT2 48 sütun, boşluklarla hizalı).</summary>
     private string Slip(Transaction t, string copy)
     {
         var lines = new List<(string Format, string Text)>();
@@ -1234,7 +1314,7 @@ public sealed class AskSimulator(SimulatorOptions options)
         Pair($"İŞLEM NO: {t.ProcessNumber ?? "-"}", $"BATCH: {_batchNo:D6}");
         Line("");
         Big(Title(t));
-        Center2("454360******1234");
+        Center2("000000******1234");
         Line("");
         Big((t.Amount / 100m).ToString("N2", Turkish) + " TL");
         if (t.Installment > 1)
@@ -1534,8 +1614,8 @@ public sealed class AskSimulator(SimulatorOptions options)
         (string Id, string Name, bool IsDefault, bool IsActive)[] banks =
         [
             ("0001", "Payera Test Bankası", true, true),
-            ("0062", "Garanti BBVA (test)", false, true),
-            ("0046", "Akbank (test)", false, true),
+            ("0002", "Örnek Banka A", false, true),
+            ("0003", "Örnek Banka B", false, true),
             ("0099", "Kapalı Banka (test)", false, false),
         ];
         var reply = Envelope("ACQUIRER_LIST", id);
@@ -1631,6 +1711,12 @@ public sealed class AskSimulator(SimulatorOptions options)
     {
         /// <summary>HELLO ile doğrulanan istemci; doğrulanmadıysa null.</summary>
         public string? ClientId { get; set; }
+
+        /// <summary>Bu oturumda reddedilen lisans denemesi.</summary>
+        public int FailedHellos { get; set; }
+
+        /// <summary>Geçerli HELLO geldiğinde çağrılır; REST'te bağlantı tutulmadığı için boştur.</summary>
+        public Action? OnAuthenticated { get; init; }
     }
 
     private sealed record Transaction(
@@ -1652,6 +1738,8 @@ public sealed class AskSimulator(SimulatorOptions options)
     {
         /// <summary>null: işlem sürüyor.</summary>
         public string? Outcome { get; init; }
+        /// <summary>İptalde: asıl işlem ön provizyon ya da kapaması mı.</summary>
+        public bool VoidsPreAuth { get; init; }
         public string? ErrorCode { get; init; }
         /// <summary>Onaylanmayan işlemde TechPOS'un iletisi, yoksa ASK'nın açıklaması.</summary>
         public string? ErrorMessage { get; init; }

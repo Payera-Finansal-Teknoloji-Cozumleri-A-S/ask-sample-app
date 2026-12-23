@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ internal static class MessageTypes
     public const string AcquirerList = "ACQUIRER_LIST";
     public const string CommandResult = "COMMAND_RESULT";
 
-    // Riskli işlemler: lisans açıkça listelediğinde çalışır.
+    // Ayrı izin isteyen işlemler: lisans açıkça listelediğinde çalışır.
     public const string PowerCutRecovery = "POWER_CUT_RECOVERY";
     public const string OpenPosMenu = "OPEN_POS_MENU";
     public const string PropertiesInfo = "PROPERTIES_INFO";
@@ -166,7 +166,7 @@ internal sealed record IncomingMessage
     /// <summary>STATUS'ta sayı (cihaz kipi), PROPERTIES_INFO'da metin (TechPOS kipi): ikisi de okunur.</summary>
     public JsonElement? Mode { get; init; }
 
-    // PROPERTIES_INFO (BatchNo ve AppVersion yukarıda)
+    // PROPERTIES_INFO (BatchNo yukarıda, AppVersion aşağıda); PaymentSerialNo STATUS'ta da gelir
     public string? PaymentSerialNo { get; init; }
     public string? MerchantNo { get; init; }
     public string? TerminalNo { get; init; }

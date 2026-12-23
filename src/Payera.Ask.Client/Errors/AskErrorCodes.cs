@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@ public static class AskErrorCodes
     /// <summary>Alanlardan biri geçersiz (tutar, referans, taksit, Wait...). Ayrıntı DeviceMessage'dadır.</summary>
     public const string InvalidRequest = "INVALID_REQUEST";
     /// <summary>
-    /// İşleme izin verilmiyor: işlem lisansınızda yok (ileti işlemin adını söyler; riskli işlemler lisansta açıkça
+    /// İşleme izin verilmiyor: işlem lisansınızda yok (ileti işlemin adını söyler; ayrı izin isteyenler lisansta açıkça
     /// listelenmeli) ya da (gün sonunda) TSM'de uzaktan gün sonu kapalı. İzinliler: <see cref="DeviceInfo.Operations"/>.
     /// </summary>
     public const string OperationNotAllowed = "OPERATION_NOT_ALLOWED";
@@ -52,9 +52,6 @@ public static class AskErrorCodes
     /// Bu referans daha önce farklı bir işlemde kullanılmış: işlem türü, tutar, para birimi, taksit ya da satış türü farklı.
     /// </summary>
     public const string DuplicateReference = "DUPLICATE_REFERENCE";
-    /// <summary>ASK 0.1'deki adı. ASK 0.2.0 bu kodu göndermez.</summary>
-    [Obsolete("ASK 0.2.0 bu kodu göndermez; AskErrorCodes.DuplicateReference kullanın.")]
-    public const string ReferenceConflict = "REFERENCE_CONFLICT";
     /// <summary>Bu referansla bir işlem şu anda sürüyor. Bitmesini bekleyip sonucu sorun.</summary>
     public const string InProgress = "IN_PROGRESS";
     /// <summary>Bu referansla işlem yok.</summary>
@@ -71,7 +68,7 @@ public static class AskErrorCodes
     /// belirsiz" anlamına da gelebilir (DeviceMessage söyler): komut çalışmış olabilir.
     /// </summary>
     public const string DeviceUnavailable = "DEVICE_UNAVAILABLE";
-    /// <summary>Ödeme uygulaması komuta (gün sonu, son fiş) süresinde yanıt vermedi. Komut çalışmış olabilir.</summary>
+    /// <summary>Ödeme uygulaması ekran açan komuta (gün sonu, son fiş, kurtarma, menü, bakım) 10 dakikada yanıt vermedi. Komut çalışmış olabilir.</summary>
     public const string PosTimeout = "POS_TIMEOUT";
 
     // --- Sonucu belirsiz hatalar: ödeme cihazda sürmüş olabilir ---

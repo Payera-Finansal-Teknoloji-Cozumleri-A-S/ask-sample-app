@@ -1,5 +1,5 @@
 <!-- =================================================================================
-     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
      PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
      ================================================================================= -->
 
@@ -172,7 +172,7 @@
           </StackPanel>
         </Panel>
 
-        <!-- Fişi siz basıyorsanız: metni yazıcınıza ya da ÖKC'ye göndermek için -->
+        <!-- Fişi siz basıyorsanız: metni yazıcınıza ya da cihaza göndermek için -->
         <StackPanel IsVisible="{Binding HasReceipt}" Spacing="6" HorizontalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
             <Button Classes="link" Command="{Binding $parent[UserControl].((vm:ScreenViewModel)DataContext).CopyReceiptCommand}"

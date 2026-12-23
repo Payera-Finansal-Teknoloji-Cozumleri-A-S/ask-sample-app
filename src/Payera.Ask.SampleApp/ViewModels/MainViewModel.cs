@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -11,10 +11,10 @@ namespace Payera.Ask.SampleApp.ViewModels;
 /// <summary>Ana pencere. Paneller tek bir <see cref="DeviceSession"/>'ı paylaşır; burada birbirine bağlanır.</summary>
 public sealed class MainViewModel : ViewModelBase
 {
-    public MainViewModel(DeviceSession session, SettingsStore settings, IDesktopShell shell)
+    public MainViewModel(DeviceSession session, SettingsStore settings, IDesktopShell shell, LicenseKeyStore? licenseKeys = null)
     {
         Session = session;
-        Connection = new ConnectionViewModel(session, settings, new LicenseKeyStore());
+        Connection = new ConnectionViewModel(session, settings, licenseKeys ?? new LicenseKeyStore());
         Screen = new ScreenViewModel(session, shell);
         Payment = new PaymentViewModel(session, Screen);
         TerminalOps = new TerminalOpsViewModel(session, Screen);

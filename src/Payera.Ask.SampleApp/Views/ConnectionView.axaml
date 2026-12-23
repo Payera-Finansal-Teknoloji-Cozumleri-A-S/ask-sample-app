@@ -1,5 +1,5 @@
 <!-- =================================================================================
-     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
      PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
      ================================================================================= -->
 
@@ -19,7 +19,7 @@
 
         <Border Background="{DynamicResource Sunken}" CornerRadius="7" Padding="3">
           <!-- ASK'nın kanalları: soket (Wi-Fi / Ethernet, USB), Bluetooth (SPP) ve yerel REST. -->
-          <!-- GEÇİCİ: Bluetooth ve REST kapalı (ConnectionViewModel.BluetoothOffered / RestOffered). -->
+          <!-- Bluetooth ve REST kapalı (ConnectionViewModel.BluetoothOffered / RestOffered). -->
           <UniformGrid Columns="2" Rows="{x:Static vm:ConnectionViewModel.KindRows}">
             <RadioButton Theme="{StaticResource Segment}" GroupName="Kind" Content="Wi-Fi / Ethernet"
                          IsChecked="{Binding IsLan}" />
@@ -149,6 +149,8 @@
           </TextBox>
           <CheckBox Margin="0,6,0,0" Content="Lisans anahtarını kaydet" IsChecked="{Binding RememberLicenseKey}"
                     ToolTip.Tip="Anahtar bu bilgisayarda, yalnızca sizin hesabınızın açabileceği şekilde şifreli saklanır." />
+          <TextBlock Classes="hint" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding LicenseKeyNote}"
+                     IsVisible="{Binding LicenseKeyNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
 
         <StackPanel Spacing="8">
@@ -186,7 +188,7 @@
         </StackPanel>
 
         <!-- STATUS: kip ve neden, lisans süresi, ASK sürümü. "Yenile" ile güncellenir. -->
-        <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+        <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
           <TextBlock Classes="key" Text="Adres" />
           <TextBlock Grid.Column="1" Text="{Binding Session.Endpoint}" TextWrapping="Wrap" />
           <TextBlock Grid.Row="1" Classes="key" Text="Kip" />
@@ -198,10 +200,12 @@
           <!-- Ödeme cihazındaki Ara Satış Katmanı'nın sürümü; bu uygulamanın sürümü üst çubukta ve sağ alttadır. -->
           <TextBlock Grid.Row="4" Classes="key" Text="Cihazdaki ASK sürümü" TextWrapping="Wrap" />
           <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding AppVersionText}" VerticalAlignment="Top" />
-          <TextBlock Grid.Row="5" Classes="key" Text="Protokol" />
-          <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ProtocolText}" />
-          <TextBlock Grid.Row="6" Classes="key" Text="Gecikme" />
-          <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding PingText, TargetNullValue='-'}" />
+          <TextBlock Grid.Row="5" Classes="key" Text="Ödeme seri no" TextWrapping="Wrap" />
+          <SelectableTextBlock Grid.Row="5" Grid.Column="1" Text="{Binding PaymentSerialText}" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="6" Classes="key" Text="Protokol" />
+          <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding ProtocolText}" />
+          <TextBlock Grid.Row="7" Classes="key" Text="Gecikme" />
+          <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding PingText, TargetNullValue='-'}" />
         </Grid>
 
         <!-- Lisans her istekte denetlenir: bağlıyken de reddedilebilir, bağlantı kapanmaz. -->

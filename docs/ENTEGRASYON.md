@@ -1,6 +1,6 @@
 # Entegrasyon kılavuzu
 
-> Payera ASK Örnek Uygulama · Sürüm 1.0.3 · [Ana sayfa](../README.md)
+> Payera ASK Örnek Uygulama · Sürüm 1.0.4 · [Ana sayfa](../README.md)
 
 Kendi satış ya da kasa yazılımınızı Payera cihazındaki **Ara Satış Katmanı (ASK)** ile konuşturmak için gerekenler: kütüphaneyi ekleme, bağlanma, satış, hataları ele alma ve çift çekimi önleyen kurallar. Kod örnekleri C# içindir; başka bir dil kullanıyorsanız [Diğer diller](#diğer-diller) bölümüne bakın.
 
@@ -12,7 +12,7 @@ Kendi satış ya da kasa yazılımınızı Payera cihazındaki **Ara Satış Kat
 └───────────────────────┘ ◄────────────────── └──────────────┘        └─────────┘
 ```
 
-Kütüphane satış, ön provizyon, iptal, iade, sorgu, gün sonu ve TechPOS'un diğer bütün komutlarını yapar, TechPOS'un yanıtını tam olarak döner. Cihazda **ASK 0.2.3 veya üstü** (protokol sürümü 2) gerekir.
+Kütüphane satış, ön provizyon, iptal, iade, sorgu, gün sonu ve TechPOS'un diğer bütün komutlarını yapar, TechPOS'un yanıtını tam olarak döner. Cihazda **ASK 0.2.3 veya üstü** (protokol sürümü 2) gerekir; Wi-Fi / Ethernet için ASK 1.0.4 veya üstü.
 
 Başlamadan önce:
 
@@ -118,7 +118,7 @@ await client.RefundAsync(new RefundRequest("IAD-000123", Money.FromLira(50)) { O
 
 ## TechPOS metotları
 
-Kütüphane TechPOS'un ECR sözleşmesindeki (`IECRPos`) metotların hepsini karşılar. Her istek ASK üzerinden AIDL ile TechPOS'a gider; sonuçla birlikte TechPOS'un yanıtının tamamı (`PaymentResult.Pos`: RRN, işlem ve batch no, maskeli kart no, banka, işyeri ve terminal no, fiş verisi) size döner. Hangi işlemin açık olduğuna lisansınız karar verir (`client.Device.Supports(AskOperations.X)`). Riskli işlemler (kurtarma, POS menüsü, terminal bilgisi, kurulum ve bakım) lisansta açıkça listelenmelidir ve her çalışması TSM'de kayıt bırakır.
+Kütüphane TechPOS'un ECR sözleşmesindeki (`IECRPos`) metotların hepsini karşılar. Her istek ASK üzerinden AIDL ile TechPOS'a gider; sonuçla birlikte TechPOS'un yanıtının tamamı (`PaymentResult.Pos`: RRN, işlem ve batch no, maskeli kart no, banka, işyeri ve terminal no, fiş verisi) size döner. Hangi işlemin açık olduğuna lisansınız karar verir (`client.Device.Supports(AskOperations.X)`). Kesinti kurtarma, POS menüsü, terminal bilgisi, kurulum ve bakım komutları lisansta açıkça listelenmelidir ve her çalışması TSM'de kayıt bırakır.
 
 | TechPOS | Kütüphane |
 |---|---|
@@ -131,12 +131,10 @@ Kütüphane TechPOS'un ECR sözleşmesindeki (`IECRPos`) metotların hepsini kar
 | `printLastReceipt` | `PrintLastReceiptAsync(ReceiptCopy)` → `CommandResult` (`Pos`: yeniden basılan işlemin yanıtı ve fişi) |
 | `checkTransaction` | `CheckTransactionByReferenceAsync(referans)` (ASK'tan geçen işlem) ya da `CheckTransactionAsync(rrnYaDaIslemNo)` → `PaymentResult` |
 | `acquirerList` | `GetAcquirersAsync` (etkin olmayan banka da gelir: `Acquirer.IsActive`) |
-| `powerCutRecovery` (riskli) | `PowerCutRecoveryAsync` → `CommandResult` (`Pos` ile) |
-| `openPosMenu` (riskli) | `OpenPosMenuAsync` |
-| `propertiesInfo` (riskli) | `GetTerminalInfoAsync` → `TerminalInfo` |
-| `keyExchange`, `paramDownload`, `installTerminal` (riskli) | `RunCommandAsync(TerminalCommand.X)` |
-
-Anahtarları, parametreleri, bekleyen iptalleri, batch'i ve bekleyen bildirimleri silme komutları (`DELETE_*`) harici protokolde yoktur: yalnızca TSM'den cihaza gönderilen uzak komut (TSM komutu) olarak çalışır. ASK bunlara bilinmeyen mesaj türü yanıtı verir.
+| `powerCutRecovery` | `PowerCutRecoveryAsync` → `CommandResult` (`Pos` ile) |
+| `openPosMenu` | `OpenPosMenuAsync` |
+| `propertiesInfo` | `GetTerminalInfoAsync` → `TerminalInfo` |
+| `keyExchange`, `paramDownload`, `installTerminal` | `RunCommandAsync(TerminalCommand.X)` |
 
 Ön provizyon (otel, araç kiralama):
 
@@ -251,7 +249,7 @@ if (r.IsPending) { /* işlem sürüyor: sonuç değildir, birazdan yeniden sorun
 | `GetResultAsync(reference)` | Referansla sonucu bir kez sorar; işlem sürüyorsa `IN_PROGRESS` |
 | `GetResultAsync(reference, wait)` | İşlem sürüyorsa cihazda en çok `wait` (0–30 sn) bekler; süre dolarsa `PaymentStatus.Pending` |
 | `RecoverPaymentAsync(reference)` | Kesilen ödemenin kesin sonucunu getirir (yeniden bağlanır, beklemeli sorguyla bekler) |
-| `GetStatusAsync()` | `CanSell`, `Available`, `Busy`, `PosConnected`, `Mode`, `OutOfServiceReason`, `License`, `AppVersion` |
+| `GetStatusAsync()` | `CanSell`, `Available`, `Busy`, `PosConnected`, `Mode`, `OutOfServiceReason`, `License`, `AppVersion`, `PaymentSerialNo` |
 | `GetAcquirersAsync()` | Bankalar: `AcquirerId`, `Name`, `IsDefault`, `IsActive`, `TerminalNumbers`, `MerchantNo` (ödeme için yalnızca `IsActive` olanları seçtirin) |
 | `Device.Supports(AskOperations.X)` | Lisansınız bu işleme izin veriyor mu; düğmeleri buna göre açın |
 | `PingAsync()` | Gidiş-dönüş süresi |

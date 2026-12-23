@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -62,7 +62,7 @@ public sealed class TransportTests : IAsyncLifetime
         Assert.Equal("SIM00000001", device.DeviceSerial);
         Assert.Equal(AskOperations.All.Except(AskOperations.Unsupported), device.Operations);
         Assert.Equal(PaymentStatus.Approved, sale.Status);
-        Assert.Equal("454360******1234", sale.Pos!.MaskedPan);
+        Assert.Equal("000000******1234", sale.Pos!.MaskedPan);
         Assert.True(status.Available);
         Assert.Equal(sale.TransactionId, stored.TransactionId);
         Assert.Equal(PaymentStatus.Approved, voided.Status);
@@ -79,6 +79,28 @@ public sealed class TransportTests : IAsyncLifetime
         var error = await Assert.ThrowsAsync<AskErrorException>(() => client.ConnectAsync(Token));
 
         Assert.Equal(AskErrorCodes.LicenseInvalid, error.Code);
+    }
+
+    [Theory]
+    [InlineData("Origin", "http://ornek.test", 403, "FORBIDDEN")]
+    [InlineData("Host", "kasa.ornek.test", 403, "FORBIDDEN")]
+    [InlineData("Content-Type", "text/plain", 415, "UNSUPPORTED_MEDIA_TYPE")]
+    public async Task Rest_refuses_browser_requests_host_names_and_other_content_types(string header, string value, int status, string code)
+    {
+        using var http = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{_restPort}/v1/messages")
+        {
+            Content = new StringContent("{\"Type\":\"PING\"}", System.Text.Encoding.UTF8, header == "Content-Type" ? value : "application/json"),
+        };
+        if (header != "Content-Type")
+        {
+            request.Headers.TryAddWithoutValidation(header, value);
+        }
+
+        using var response = await http.SendAsync(request, Token);
+
+        Assert.Equal(status, (int)response.StatusCode);
+        Assert.Contains(code, await response.Content.ReadAsStringAsync(Token));
     }
 
     [Fact]

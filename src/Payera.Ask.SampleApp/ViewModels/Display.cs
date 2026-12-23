@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -59,7 +59,7 @@ public sealed record Slip(
     public bool HasReceipt => Receipt is { Count: > 0 };
     public bool HasSummary => !HasReceipt;
 
-    /// <summary>Fiş düz metin olarak: yazıcıya, ÖKC'ye ya da dosyaya gönderilecek hali.</summary>
+    /// <summary>Fiş düz metin olarak: yazıcıya, cihaza ya da dosyaya gönderilecek hali.</summary>
     public string ReceiptText => Receipt is { } lines ? string.Join(Environment.NewLine, lines.Select(l => l.Text)) : "";
 
     /// <summary>Ödeme sonucu, sonuç sorgusu ya da TechPOS'ta işlem sorgusu.</summary>
@@ -433,7 +433,7 @@ public static class Display
     }
 
     /// <summary>
-    /// Gün sonu fişini okur. TechPOS fişi ÖKC serbest fiş gövdesi olarak verir:
+    /// Gün sonu fişini okur. TechPOS fişi cihaz serbest fiş gövdesi olarak verir:
     /// <c>{"lines":[{"format":["FONT1","BOLD"],"line":"..."}]}</c>; satırlar zaten boşlukla hizalıdır, logo (BITMAPFILE)
     /// satırları atlanır. Bu biçimde değilse satır satır düz metin sayılır.
     /// </summary>

@@ -92,7 +92,7 @@ foreach ($rid in $Runtimes) {
     Get-ChildItem $out -File -Include '*.pdb', '*.xml' -Recurse | Remove-Item -Force
 
     # Belgeler depodaki yerinde durur (docs/): README'deki bağlantılar ve görsel pakette de çalışır.
-    Copy-Item (Join-Path $root 'README.md'), (Join-Path $root 'CHANGELOG.md') $out
+    Copy-Item (Join-Path $root 'README.md'), (Join-Path $root 'CHANGELOG.md'), (Join-Path $root 'LICENSE'), (Join-Path $root 'SECURITY.md') $out
     Copy-Item (Join-Path $root 'docs') $out -Recurse
 
     # USB kablo için adb uygulamanın yanına konur: teknisyen bilgisayarında Android SDK kurulu olmaz. Kütüphane adb'yi
@@ -123,7 +123,7 @@ foreach ($rid in $Runtimes) {
     # IDE'nin yerel dosyaları ve paket klasörü girmez.
     Write-Host "Kaynak kopyalanıyor"
     $source = Join-Path $out 'Kaynak'
-    $skip = '[\\/](bin|obj|dist|TestResults|\.vs|\.git|node_modules)([\\/]|$)'
+    $skip = '[\\/](bin|obj|dist|TestResults|\.vs|\.idea|\.claude|\.git|node_modules)([\\/]|$)'
     Get-ChildItem $root -Recurse -File -Force |
         Where-Object { $_.FullName.Substring($root.Length) -notmatch $skip -and $_.Name -notlike '*.user' } |
         ForEach-Object {
@@ -150,8 +150,10 @@ $company ürünüdür. Bu bir örnek uygulamadır.
     UYGULAMA.md       Örnek uygulama ve simülatör.
     PROTOKOL.md       Mesaj protokolü; .NET dışı dillerde entegrasyon için.
     SORUN-GIDERME.md  Sık karşılaşılan iletiler ve çözümleri.
-    GELISTIRME.md     Kaynak koddan derleme, testler, sürüm çıkarma.
+    GELISTIRME.md     Kaynak koddan derleme, testler, paket üretme.
   CHANGELOG.md        Sürüm notları.
+  LICENSE             Kaynak kodun lisansı (MIT).
+  SECURITY.md         Güvenlik açığı bildirme.
   Kaynak\             Çözümün kaynak kodu: kütüphane, örnek uygulama, simülatör, testler, örnekler.
                       Açmak için AskSampleApp.slnx (Visual Studio 2022 17.13+ ya da .NET 10 SDK).
   Entegrasyon\        Kendi projenize ekleyecekleriniz:
@@ -173,7 +175,7 @@ CİHAZ OLMADAN DENEMEK
     $device = @"
 CİHAZLA DENEMEK
   Wi-Fi / LAN : Cihazın IP adresi (servis menüsünde "IP adresi"), port 9000. Cihazda ASK yerel ağa açık
-                olmalı: TSM'de SocketLanEnabled (ASK 1.0.4 ve üstü; ASK 1.0.3 sahada yerel ağı açmaz).
+                olmalı: TSM'de SocketLanEnabled (ASK 1.0.4 ve üstü).
   USB kablo   : Listeden cihazı seçin. adb uygulamanın yanındaki platform-tools klasöründedir; ayrıca kurmayın.
                 Payera Launcher'lı cihazda USB hata ayıklama yetkili servis menüsünden açılır ve servis modundan
                 sonra da açık kalır. Bilgisayarı ilk kez bağlarken cihaz servis modunda olmalı: ekrandaki

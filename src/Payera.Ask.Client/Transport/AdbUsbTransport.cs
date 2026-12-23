@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -130,7 +130,7 @@ public sealed class AdbUsbTransport(
             throw new AskConnectionException(Explain(result.Error));
         }
 
-        // Satır biçimi: "PAX123456   device product:DAKT-50 model:DAKT_50 device:DAKT-50 transport_id:13"
+        // Satır biçimi: "123456789   device product:DAKT-50 model:DAKT_50 device:DAKT-50 transport_id:13"
         return result.Output
             .Split(['\n'], StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())

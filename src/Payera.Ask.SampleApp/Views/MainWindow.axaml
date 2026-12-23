@@ -1,5 +1,5 @@
 <!-- =================================================================================
-     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
      PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
      ================================================================================= -->
 
@@ -15,7 +15,7 @@
         WindowStartupLocation="CenterScreen">
 
   <!--
-    ┌ marka çubuğu: PAYERA, ürün adı, sürüm, bağlantı durumu ═══════════════════════╗
+    ┌ marka çubuğu: logo, ürün adı, sürüm, bağlantı durumu ═══════════════════════╗
     │ sol menü    │ [kart] işlem formu              │ [kart] terminal ekranı          │
     │ cihaz       ├─────────────────────────────────┴─────────────────────────────────┤
     │ terminal    │ [kart] son işlemler | mesaj trafiği                               │
@@ -26,7 +26,8 @@
     <!-- Marka çubuğu -->
     <Border Classes="brandbar" Background="{DynamicResource Brand}" Height="56" Padding="22,0">
       <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
-        <TextBlock Text="PAYERA" FontSize="16" FontWeight="Bold" LetterSpacing="2.4" />
+        <Image Source="/Assets/logo.png" Height="24" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"
+               AutomationProperties.Name="Payera" />
         <Border Grid.Column="1" Width="1" Height="24" Background="{DynamicResource BrandLine}" Margin="18,0" />
         <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
           <TextBlock Text="Harici Satış Uygulaması" FontSize="14" FontWeight="SemiBold" />

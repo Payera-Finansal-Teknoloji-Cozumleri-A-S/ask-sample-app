@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -22,8 +22,8 @@ namespace Payera.Ask.Client;
 /// (<c>Supports</c> false döner) ve istenirse <see cref="AskErrorCodes.NotSupported"/> yanıtlar.
 /// </remarks>
 /// <remarks>
-/// <see cref="Risky"/> işlemler (kurulum ve bakım, POS menüsü, kesinti kurtarma, terminal bilgisi) TSM'de riskli
-/// işaretlidir: yalnızca lisans açıkça listelediğinde çalışır ve her çalışması TSM'de kayıt bırakır.
+/// <see cref="Risky"/> işlemler (kurulum ve bakım, POS menüsü, kesinti kurtarma, terminal bilgisi) ayrı izin
+/// ister: yalnızca lisans açıkça listelediğinde çalışır ve her çalışması TSM'de kayıt bırakır.
 /// </remarks>
 public static class AskOperations
 {
@@ -78,20 +78,20 @@ public static class AskOperations
     public const string EndOfDay = "END_OF_DAY";
     /// <summary>Son fişi yeniden yazdırma.</summary>
     public const string PrintLastReceipt = "PRINT_LAST_RECEIPT";
-    /// <summary>Elektrik kesintisi kurtarma (riskli).</summary>
+    /// <summary>Elektrik kesintisi kurtarma.</summary>
     public const string PowerCutRecovery = "POWER_CUT_RECOVERY";
-    /// <summary>Cihazda POS menüsünü açma (riskli).</summary>
+    /// <summary>Cihazda POS menüsünü açma.</summary>
     public const string OpenPosMenu = "OPEN_POS_MENU";
 
     // Ekran açmayan sorgular
     /// <summary>TechPOS'ta işlem sorgusu (referansla ya da işlem no / RRN ile).</summary>
     public const string CheckTransaction = "CHECK_TRANSACTION";
-    /// <summary>Terminal bilgisi (riskli).</summary>
+    /// <summary>Terminal bilgisi.</summary>
     public const string PropertiesInfo = "PROPERTIES_INFO";
     /// <summary>Banka listesi.</summary>
     public const string AcquirerList = "ACQUIRER_LIST";
 
-    // Kurulum ve bakım (riskli): adları TerminalCommand değerlerinin teldeki adlarıdır.
+    // Kurulum ve bakım: adları TerminalCommand değerlerinin teldeki adlarıdır.
     /// <summary>Anahtar değişimi.</summary>
     public const string KeyExchange = "KEY_EXCHANGE";
     /// <summary>Parametre indirme.</summary>
@@ -120,7 +120,7 @@ public static class AskOperations
         FarmerCardSale, FarmerCardCampaignSale, FarmerCardInquiry,
     ];
 
-    /// <summary>TSM'de riskli işaretli işlemler: lisans açıkça listelemeli, her çalışması kayıt bırakır.</summary>
+    /// <summary>Ayrı izin isteyen işlemler: lisans açıkça listelemeli, her çalışması kayıt bırakır.</summary>
     public static IReadOnlyList<string> Risky { get; } =
     [
         PowerCutRecovery, OpenPosMenu, PropertiesInfo,

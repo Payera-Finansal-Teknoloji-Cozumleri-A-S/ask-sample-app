@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -174,7 +174,7 @@ public sealed partial class ScreenViewModel : ViewModelBase
 
     /// <summary>
     /// Fişi düz metin olarak panoya koyar. Fişi harici uygulama basıyorsa (TSM PrintOwner 2) gerçek uygulamada bu metin
-    /// yazıcıya ya da ÖKC'nin serbest fiş servisine gönderilir; her satır olduğu gibi basılır.
+    /// yazıcıya ya da cihazın serbest fiş servisine gönderilir; her satır olduğu gibi basılır.
     /// </summary>
     [RelayCommand(CanExecute = nameof(HasReceipt))]
     private async Task CopyReceiptAsync()

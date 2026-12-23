@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -31,8 +31,11 @@ public sealed record ConnectionSettings
     public int Port { get; init; } = TcpTransport.DefaultPort;
     public string ClientId { get; init; } = "dev";
 
-    /// <summary>Lisans anahtarı bu bilgisayarda saklansın mı ("Lisans anahtarını kaydet").</summary>
-    public bool RememberLicenseKey { get; init; }
+    /// <summary>
+    /// Lisans anahtarı bu bilgisayarda saklansın mı ("Lisans anahtarını kaydet"). Baştan açıktır. 1.0.3 ve öncesi baştan
+    /// kapalı olan seçimi <c>RememberLicenseKey</c> adıyla yazardı; kullanıcının seçimi sayılmadığı için okunmaz.
+    /// </summary>
+    public bool KeepLicenseKey { get; init; } = true;
 
     /// <summary>USB'de hedef cihazın seri numarası. Tek cihaz takılıysa boş bırakılabilir.</summary>
     public string? DeviceSerial { get; init; }
@@ -55,12 +58,15 @@ public sealed record ConnectionSettings
 }
 
 /// <summary>Ayarları kullanıcı klasöründe JSON olarak saklar (Windows: %AppData%, macOS: ~/.config).</summary>
-public sealed class SettingsStore
+/// <param name="folder">Ayarların klasörü; verilmezse kullanıcı klasörü.</param>
+public sealed class SettingsStore(string? folder = null)
 {
+    internal static string DefaultFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Payera", "AskSampleApp");
+
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    private readonly string _path = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Payera", "AskSampleApp", "settings.json");
+    private readonly string _path = Path.Combine(folder ?? DefaultFolder, "settings.json");
 
     public ConnectionSettings Load()
     {
@@ -95,13 +101,16 @@ public sealed class SettingsStore
 /// şifrelenir (DPAPI): dosya başka bir hesaba ya da bilgisayara kopyalansa da açılmaz. macOS ve Linux'ta dosyayı yalnızca
 /// kullanıcı okuyabilir. Kendi uygulamanızda da anahtarı düz metin olarak yazmayın.
 /// </summary>
-public sealed class LicenseKeyStore
+/// <param name="folder">Anahtarın klasörü; verilmezse kullanıcı klasörü.</param>
+public sealed class LicenseKeyStore(string? folder = null)
 {
     // Aynı hesaptaki başka bir uygulamanın DPAPI ile yazdığı veriyle karışmasın.
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Payera.Ask.SampleApp/LicenseKey");
 
-    private readonly string _path = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Payera", "AskSampleApp", "license.key");
+    private readonly string _path = Path.Combine(folder ?? SettingsStore.DefaultFolder, "license.key");
+
+    /// <summary>Kayıtlı bir anahtar var mı (açılabilir olması gerekmez).</summary>
+    public bool Exists => File.Exists(_path);
 
     /// <summary>Kayıtlı anahtar; yoksa ya da açılamıyorsa (başka hesap, bozuk dosya) <c>null</c>.</summary>
     public string? Load()
@@ -125,12 +134,13 @@ public sealed class LicenseKeyStore
         }
     }
 
-    public void Save(string key)
+    /// <summary>Anahtarı yazar; boş anahtar kaydı siler. Yazılamadıysa <c>false</c>.</summary>
+    public bool Save(string key)
     {
         if (string.IsNullOrEmpty(key))
         {
             Delete();
-            return;
+            return true;
         }
         try
         {
@@ -152,10 +162,12 @@ public sealed class LicenseKeyStore
                 stream.Write(plain);
                 File.SetUnixFileMode(_path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             }
+            return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or CryptographicException)
         {
-            // Anahtarın kaydedilememesi bağlantıyı engellemez; bir sonraki açılışta yeniden girilir.
+            // Anahtarın kaydedilememesi bağlantıyı engellemez; ekranda söylenir, bir sonraki açılışta yeniden girilir.
+            return false;
         }
     }
 

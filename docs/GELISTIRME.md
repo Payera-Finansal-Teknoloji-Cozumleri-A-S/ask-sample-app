@@ -1,8 +1,8 @@
-# Geliştirme ve yayımlama
+# Geliştirme
 
-> Payera ASK Örnek Uygulama · Sürüm 1.0.3 · [Ana sayfa](../README.md)
+> Payera ASK Örnek Uygulama · Sürüm 1.0.4 · [Ana sayfa](../README.md)
 
-Bu depoyu kaynak koddan derleyecek, değiştirecek ya da yeni sürüm yayımlayacaklar için.
+Bu depoyu kaynak koddan derleyecek ya da değiştirecekler için.
 
 ## Depoda ne var
 
@@ -11,7 +11,7 @@ Bu depoyu kaynak koddan derleyecek, değiştirecek ya da yeni sürüm yayımlaya
 | [`src/Payera.Ask.Client`](../src/Payera.Ask.Client) | **Entegrasyon kütüphanesi.** Kendi projenize ekleyeceğiniz tek şey. Arayüzden bağımsız (WinForms, WPF, Avalonia, MAUI, konsol, servis); tek bağımlılığı Microsoft'un `System.IO.Ports` paketi (Bluetooth). |
 | [`samples/Payera.Ask.QuickStart`](../samples/Payera.Ask.QuickStart) | **En kısa entegrasyon örneği.** Arayüzsüz, tek dosya: bağlan, satış, hatalar, kurtarma, gün sonu. Buradan başlayın. |
 | [`src/Payera.Ask.SampleApp`](../src/Payera.Ask.SampleApp) | Windows ve macOS'ta çalışan örnek masaüstü uygulaması (Avalonia). Kütüphanenin nasıl kullanılacağını gösterir. |
-| [`tools/Payera.Ask.Simulator`](../tools/Payera.Ask.Simulator) | **Cihazsız geliştirme** için ASK simülatörü. ASK 0.2.3 ile aynı protokolü konuşur; `--rest-port` ile REST ucu da açar. |
+| [`tools/Payera.Ask.Simulator`](../tools/Payera.Ask.Simulator) | **Cihazsız geliştirme** için ASK simülatörü. ASK 1.0.9 ile aynı protokolü konuşur; `--rest-port` ile REST ucu da açar. |
 | [`tests/`](../tests) | Kütüphanenin testleri (gerçek TCP üzerinden simülatöre karşı) ve örnek uygulamanın güncelleme denetimi testleri. |
 | [`docs/PROTOKOL.md`](PROTOKOL.md) | .NET dışı dillerde (Java, Delphi, Python...) entegrasyon için protokol belgesi. |
 
@@ -96,7 +96,7 @@ tests/Payera.Ask.SampleApp.Tests/  Örnek uygulamanın güncelleme denetimi ve k
 dotnet test
 ```
 
-Testler gerçek TCP üzerinden simülatöre karşı çalışır: kimlik doğrulama, ara aşamalar, her sonuç türü, yinelenen referans, meşgul ve hizmet dışı cihaz, lisansın her istekte denetlenmesi, beklemeli sonuç sorgusu, fiş metni, iptal/iade, heartbeat ve **ödeme sırasında kopan bağlantıdan kurtarma**. `ProtocolTests` tel biçimini ham JSON ile sınar (17 alanlı `RESULT` ve `Pos`, lisansla açılan riskli mesajlar, sürüm denetimi). `TransportTests` yerel REST'i simülatörün gerçek HTTP ucuna karşı uçtan uca, Bluetooth'u donanımsız sınanabilen kısmıyla sınar.
+Testler gerçek TCP üzerinden simülatöre karşı çalışır: kimlik doğrulama, ara aşamalar, her sonuç türü, yinelenen referans, meşgul ve hizmet dışı cihaz, lisansın her istekte denetlenmesi, beklemeli sonuç sorgusu, fiş metni, iptal/iade, heartbeat ve **ödeme sırasında kopan bağlantıdan kurtarma**. `ProtocolTests` tel biçimini ham JSON ile sınar (17 alanlı `RESULT` ve `Pos`, lisansla açılan bakım mesajları, sürüm denetimi). `TransportTests` yerel REST'i simülatörün gerçek HTTP ucuna karşı uçtan uca, Bluetooth'u donanımsız sınanabilen kısmıyla sınar.
 
 ## Sürümler
 
@@ -108,13 +108,7 @@ Sürüm numarası `BÜYÜK.KÜÇÜK.YAMA` biçimindedir ve her güncellemede art
 | KÜÇÜK | 1.0.x → 1.1.0 | Yeni özellik; mevcut entegrasyonlar bozulmaz |
 | BÜYÜK | 1.x.x → 2.0.0 | Entegratörün kodunu değiştirmesini gerektiren değişiklik |
 
-Sürüm tek yerde tutulur (`Directory.Build.props`). Uygulama ekranı, simülatör ve `ProductInfo.Version` oradan okur. Sürümü artırmak için:
-
-```bash
-pwsh scripts/Set-Version.ps1 1.0.1      # Windows PowerShell'de: powershell -File scripts/Set-Version.ps1 1.0.1
-```
-
-Betik `Directory.Build.props`'u, belgeleri (README ve `docs/`) ve kod dosyalarının başlıklarını birlikte günceller. Ardından [CHANGELOG.md](../CHANGELOG.md)'ye yeni sürümün notunu ekleyin.
+Sürüm tek yerde tutulur (`Directory.Build.props`). Uygulama ekranı, simülatör ve `ProductInfo.Version` oradan okur. Sürüm notları: [CHANGELOG.md](../CHANGELOG.md).
 
 Kendi uygulamanızda kullandığınız kütüphane sürümünü kodda okuyabilirsiniz:
 
@@ -123,36 +117,13 @@ Console.WriteLine($"{ProductInfo.Product} {ProductInfo.Version}");
 Console.WriteLine(ProductInfo.RepositoryUrl);   // sürümlerin yayımlandığı depo
 ```
 
-## Yayımlama
-
-Sürümler GitHub'da yayımlanır: https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases. Depo adresi de tek yerdedir (`Directory.Build.props` içinde `RepositoryUrl`). Bir sürümü yayımlamak için:
-
-1. `scripts/Set-Version.ps1` ile sürümü artırın.
-2. [CHANGELOG.md](../CHANGELOG.md)'de sürümün başlığına tarihi yazın (`## <sürüm> — yyyy-AA-gg`) ve notunu tamamlayın. **Bu bölüm sürüm notudur:** GitHub'daki sürüm sayfasında ve uygulamanın güncelleme penceresinde aynen görünür.
-3. Değişikliği `main`'e birleştirin.
-4. Yayımlayın:
-
-```bash
-pwsh scripts/Release.ps1 -DryRun        # denetler ve paketi üretir; GitHub'a hiçbir şey göndermez
-pwsh scripts/Release.ps1                # yayımlar (önce özeti gösterip onay ister)
-pwsh scripts/Release.ps1 -Update        # yayımlanmış sürümü günceller: belgeler, eksik paket, sürüm notu
-```
-
-Betik çalışma kopyasının temiz ve `main`'in `origin/main` ile aynı olduğunu, CHANGELOG bölümünün tarihli olduğunu ve sürümün daha önce yayımlanmadığını denetler; testleri çalıştırır, iki paketi üretir (`scripts/Publish.ps1`: tam paket ve yalnızca uygulama), `v<sürüm>` etiketini oluşturur, kodu ve etiketi GitHub'a gönderir ve sürümü paketlerle birlikte açar. README'nin başındaki indirme bağlantılarını `scripts/Set-Version.ps1` yeni sürüme çevirir.
-
-Yayımlanmış bir sürümde belgeyi düzeltmek ya da sonradan paket eklemek için `-Update` kullanın: GitHub'daki `main`'i bu içeriğe getirir, sürümde olmayan paketleri ekler ve sürüm notunu CHANGELOG'la eşitler. Yayımlanmış paketleri değiştirmez, etiketlere dokunmaz; uygulamanın kodu değiştiyse sürümü artırıp yeni sürüm yayımlayın.
-
-GitHub deposu yayın içindir, geliştirme geçmişi GitLab'da kalır:
-
-- **Her sürüm GitHub'a tek commit olarak gider** (`Sürüm <sürüm>`; içeriği `main`'in o anki hali). Commit'in yazarı geliştiricinin kendi adresi değil, yayın kimliğidir (`-PublisherName`, `-PublisherEmail`; varsayılan `community@payera.com.tr`). GitHub'da doğrudan değişiklik yapmayın: bir sonraki yayım onu ezer.
-- **Yayımı yayın hesabı yapar.** GitHub CLI (`gh`) kurulu olmalı ve depoya yazabilen hesapla bir kez oturum açılmalıdır: `gh auth login --hostname github.com --git-protocol https --web`. Ardından `gh auth switch` ile kendi hesabınıza dönün. Betik yayın hesabını (`-Account`, varsayılan `payeradeveloper`) yalnızca çalıştığı sürece kullanır; `gh`'deki etkin hesap değişmez, başka depolardaki çalışmanız kendi hesabınızla sürer.
-
-README'deki ekran görüntüsü `docs/images/uygulama.png` dosyasıdır. Görüntüde sürüm numarası yoktur, her sürümde yenilemek gerekmez; arayüz belirgin biçimde değişirse yenileyin.
-
 ## Üçüncü taraf varlıklar
 
 | Varlık | Lisans |
 | --- | --- |
 | IBM Plex Sans / Mono yazı tipleri (`Assets/Fonts`) | SIL Open Font License 1.1 (`OFL.txt`) |
 | Microsoft Fluent UI System Icons (`Themes/Icons.axaml`) | MIT |
-| System.IO.Ports (kütüphane, Bluetooth seri portu; Microsoft .NET paketi) | MIT |
+| Avalonia (örnek uygulamanın arayüzü) | MIT |
+| CommunityToolkit.Mvvm (örnek uygulama) | MIT |
+| Microsoft .NET paketleri (`System.IO.Ports`, `System.Text.Json`, `System.Threading.Channels`, `Microsoft.Bcl.AsyncInterfaces`, `System.Security.Cryptography.ProtectedData`) | MIT |
+| Android Debug Bridge, adb (USB kablo; yalnızca hazır paketlerde ve NuGet paketinde, depoda yok) | Apache 2.0 ve `platform-tools/NOTICE.txt` içindeki lisanslar |

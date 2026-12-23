@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -244,7 +244,7 @@ public sealed record PosResponse
     public string? RefundBankReferenceNo { get; init; }
     /// <summary>İşlem zamanı (Türkiye yerel saati).</summary>
     public DateTime? TransDateTime { get; init; }
-    /// <summary>Maskeli kart numarası (454360******1234).</summary>
+    /// <summary>Maskeli kart numarası (000000******1234).</summary>
     public string? MaskedPan { get; init; }
     /// <summary>C kredi, D banka kartı.</summary>
     public string? CardType { get; init; }
@@ -272,9 +272,9 @@ public sealed record PosResponse
     public string? TransactionUniqueId { get; init; }
     /// <summary>Üretilen fiş nüshaları: NO_SLIP, MERCHANT, CUSTOMER, BOTH.</summary>
     public string? SlipType { get; init; }
-    /// <summary>Müşteri nüshası: ÖKC serbest fiş servisinin istek gövdesi (JSON).</summary>
+    /// <summary>Müşteri nüshası: cihaz serbest fiş servisinin istek gövdesi (JSON).</summary>
     public string? CustomerSlip { get; init; }
-    /// <summary>İşyeri nüshası: ÖKC serbest fiş servisinin istek gövdesi (JSON).</summary>
+    /// <summary>İşyeri nüshası: cihaz serbest fiş servisinin istek gövdesi (JSON).</summary>
     public string? MerchantSlip { get; init; }
     /// <summary>Fişi cihaz bastı mı.</summary>
     public bool Printed { get; init; }
@@ -282,7 +282,7 @@ public sealed record PosResponse
 
 /// <summary>Bağlanınca cihazın kendini tanıttığı bilgi.</summary>
 /// <param name="DeviceSerial">Cihazın seri numarası. Cihaz henüz bilmiyorsa boş.</param>
-/// <param name="ProtocolVersion">Cihazın konuştuğu protokol sürümü (ASK 0.2.x'te 2).</param>
+/// <param name="ProtocolVersion">Cihazın konuştuğu protokol sürümü (2).</param>
 /// <param name="Operations">Lisansınızla yapabileceğiniz işlemler (<see cref="AskOperations"/>). Örnek: <c>SALE</c>, <c>PRE_AUTH</c>, <c>END_OF_DAY</c>.</param>
 public sealed record DeviceInfo(string? DeviceSerial, int ProtocolVersion, IReadOnlyList<string> Operations)
 {
@@ -329,7 +329,7 @@ public sealed record DeviceStatus(bool Available, bool Busy, bool PosConnected)
 
     /// <summary>
     /// Hizmet dışı ya da kilitliyken neden: <c>POS_DOWN</c> (ödeme uygulaması hazır değil) ya da launcher'ın bildirdiği
-    /// <c>STATUS</c>, <c>MERCHANT</c>, <c>COMMAND</c>, <c>NTP</c>, <c>NOT_ENROLLED</c>, <c>UPDATING</c>, <c>SERVICE_MODE</c>,
+    /// <c>STATUS</c>, <c>MERCHANT</c>, <c>COMMAND</c>, <c>NTP</c>, <c>SAFE_MODE</c>, <c>NOT_ENROLLED</c>, <c>UPDATING</c>, <c>SERVICE_MODE</c>,
     /// <c>NO_OWNER</c>, <c>KEY_REJECTED</c>, <c>APP_MISSING</c>, <c>ASK_DOWN</c>, <c>TAMPERED</c>. Hizmette ve meşgulken boş.
     /// </summary>
     public string? OutOfServiceReason { get; init; }
@@ -337,8 +337,14 @@ public sealed record DeviceStatus(bool Available, bool Busy, bool PosConnected)
     /// <summary>Bağlantıdaki lisansın süresi. Eski ASK bildirmezse boş.</summary>
     public LicenseTerm? License { get; init; }
 
-    /// <summary>Cihazdaki ASK'nın sürümü. Örnek: <c>0.2.3</c>.</summary>
+    /// <summary>Cihazdaki ASK'nın sürümü. Örnek: <c>1.0.9</c>.</summary>
     public string? AppVersion { get; init; }
+
+    /// <summary>
+    /// Cihazın ödeme seri numarası (TSM'deki değer). TSM'de tanımlı değilse boş. Cihazın kendi seri numarası
+    /// <see cref="DeviceInfo.DeviceSerial"/>'dır.
+    /// </summary>
+    public string? PaymentSerialNo { get; init; }
 }
 
 /// <summary>Protokol günlüğündeki tek mesaj. Hata ayıklama ve destek kayıtları için.</summary>

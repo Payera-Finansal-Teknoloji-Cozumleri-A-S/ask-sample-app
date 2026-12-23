@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -33,7 +33,7 @@ public sealed partial class TerminalOpsViewModel : ViewModelBase
     [ObservableProperty]
     public partial Notice? Notice { get; set; }
 
-    /// <summary>Kurulum ve bakım komutları (riskli; lisans açıkça listelemeli).</summary>
+    /// <summary>Kurulum ve bakım komutları (lisans açıkça listelemeli).</summary>
     public IReadOnlyList<MaintenanceItem> Maintenance { get; } =
     [
         new(TerminalCommand.KeyExchange, "Anahtar değişimi", "Bankayla şifreleme anahtarı alınır", "Key"),
@@ -197,7 +197,7 @@ public sealed partial class TerminalOpsViewModel : ViewModelBase
 
     /// <summary>Bağlı cihaz bazı komutları desteklemiyorsa kısa açıklama; hepsi destekleniyorsa boş.</summary>
     public string? SupportHint => _session.Device is { } device && !AllOperations.All(device.Supports)
-        ? "Soluk komutlara lisansınız izin vermiyor. Riskli komutlar (kurtarma, menü, terminal bilgisi, bakım) lisansta açıkça listelenmeli."
+        ? "Soluk komutlara lisansınız izin vermiyor. Kurtarma, menü, terminal bilgisi ve bakım komutları lisansta açıkça listelenmeli."
         : null;
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e)

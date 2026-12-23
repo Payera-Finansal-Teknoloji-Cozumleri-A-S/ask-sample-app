@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -214,7 +214,8 @@ public sealed class AskClientTests : IAsyncLifetime
         {
             Mode = DeviceMode.InService,
             License = new LicenseTerm(null, null, false),
-            AppVersion = "0.2.3",
+            AppVersion = "1.0.9",
+            PaymentSerialNo = "PMRSIM000001",
         }, status);
         Assert.True(status.CanSell);
         Assert.True(status.License!.IsUnlimited);
@@ -537,7 +538,7 @@ public sealed class AskClientTests : IAsyncLifetime
         await using var client = await ConnectedClient();
 
         var open = await client.SaleAsync(
-            new SaleRequest("PA-1", Money.FromLira(500)) { SaleType = SaleType.OpenPreAuth, AcquirerId = "0062", GuestCheck = new GuestCheck(ZNo: "12") },
+            new SaleRequest("PA-1", Money.FromLira(500)) { SaleType = SaleType.OpenPreAuth, AcquirerId = "0002", GuestCheck = new GuestCheck(ZNo: "12") },
             cancellationToken: Token);
         var close = await client.SaleAsync(
             new SaleRequest("PA-1-K", Money.FromLira(450)) { SaleType = SaleType.ClosePreAuth, OriginalReference = "PA-1" }, cancellationToken: Token);
@@ -660,7 +661,7 @@ public sealed class AskClientTests : IAsyncLifetime
 
         Assert.Equal(4, banks.Count);
         Assert.Single(banks, b => b.IsDefault);
-        Assert.Equal(("0062", "Garanti BBVA (test)", false, true), (banks[1].AcquirerId, banks[1].Name, banks[1].IsDefault, banks[1].IsActive));
+        Assert.Equal(("0002", "Örnek Banka A", false, true), (banks[1].AcquirerId, banks[1].Name, banks[1].IsDefault, banks[1].IsActive));
         Assert.Equal(["SIM10001"], banks[1].TerminalNumbers);
         Assert.Equal("000000000777", banks[1].MerchantNo);
         Assert.False(banks[3].IsActive);
@@ -683,7 +684,7 @@ public sealed class AskClientTests : IAsyncLifetime
         Assert.Equal(12000, pos.Amount);
         Assert.Equal(sale.AuthCode, pos.AuthCode);
         Assert.Equal(12, pos.Rrn!.Length);
-        Assert.Equal("454360******1234", pos.MaskedPan);
+        Assert.Equal("000000******1234", pos.MaskedPan);
         Assert.Equal("SIM10001", pos.TerminalNo);
         Assert.Equal("000000000777", pos.MerchantNo);
         Assert.Equal("sale", pos.TransactionType);

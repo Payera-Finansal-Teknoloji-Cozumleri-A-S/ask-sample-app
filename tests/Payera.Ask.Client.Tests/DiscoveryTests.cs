@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -62,7 +62,7 @@ public sealed class DiscoveryTests
                 "not json",
                 """{"Type":"HELLO_OK"}""",
                 """{"Type":"ASK_HERE","SocketPort":0}""",
-                """{"Type":"ASK_HERE","ProtocolVersion":2,"Serial":"845000210","Model":"DAKT-50","AskVersion":"1.0.4","SocketPort":9000}""",
+                """{"Type":"ASK_HERE","ProtocolVersion":2,"Serial":"123456789","Model":"DAKT-50","AskVersion":"1.0.4","SocketPort":9000}""",
             };
             // Her soruya (üç tur) bütün yanıtlar gönderilir.
             for (var round = 0; round < 3; round++)
@@ -121,7 +121,7 @@ public sealed class DiscoveryTests
     [Fact]
     public void Same_serial_from_another_address_is_a_separate_entry()
     {
-        var wifi = new DiscoveredDevice(IPAddress.Parse("192.168.0.141"), 9000, "845000210", "DAKT-50", "1.0.4", 2);
+        var wifi = new DiscoveredDevice(IPAddress.Parse("192.168.0.141"), 9000, "123456789", "DAKT-50", "1.0.4", 2);
         var cable = wifi with { Address = IPAddress.Parse("192.168.0.142") };
 
         // Seri numarası doğrulanmaz; ikinci adres gerçek cihazın yerine geçemez, ayrı satır olur.

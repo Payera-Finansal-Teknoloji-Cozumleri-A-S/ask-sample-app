@@ -1,5 +1,5 @@
 <!-- =================================================================================
-     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+     Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
      PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
      ================================================================================= -->
 
@@ -47,7 +47,7 @@
             <TextBlock Text="Banka listesi" />
           </StackPanel>
         </Button>
-        <!-- Riskli: lisans açıkça listelemeli, her çalışması TSM'de kayıt bırakır -->
+        <!-- Lisans açıkça listelemeli, her çalışması TSM'de kayıt bırakır -->
         <Button Classes="row" Command="{Binding TerminalInfoCommand}">
           <StackPanel>
             <PathIcon Classes="nav" Data="{StaticResource Icon.Info}" />

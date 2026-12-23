@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -181,6 +181,7 @@ internal static class WireMapping
             ? new LicenseTerm(ParseDate(license.ValidTo), license.DaysLeft, license.InGrace ?? false)
             : null,
         AppVersion = message.AppVersion,
+        PaymentSerialNo = message.PaymentSerialNo,
     };
 
     /// <summary>

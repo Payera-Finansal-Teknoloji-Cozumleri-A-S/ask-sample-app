@@ -1,8 +1,8 @@
 # ASK Soket Protokolü — v2
 
-> Belge: Sürüm 1.0.3 · PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.  
+> Belge: Sürüm 1.0.4 · PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş.  
 >
-> "v2", cihazla konuşulan **protokolün** sürümüdür (`HELLO` içindeki `ProtocolVersion`); belge ve örnek uygulama sürümünden bağımsızdır. Bu belge cihazdaki **ASK 0.2.3 ve üstü** içindir.
+> "v2", cihazla konuşulan **protokolün** sürümüdür (`HELLO` içindeki `ProtocolVersion`); belge ve örnek uygulama sürümünden bağımsızdır. Bu belge **ASK 1.0.9**'un davranışını anlatır. Protokol 2'yi ASK 0.2.3 ve üstü konuşur; sonradan gelen alan ve kurallarda sürüm ayrıca yazılıdır.
 
 Bu belge, Harici Satış Uygulaması (HSU) ile cihazdaki **Ara Satış Katmanı (ASK)** arasındaki soket protokolünü dilden bağımsız anlatır. .NET kullanıyorsanız protokolü elle yazmanız gerekmez: `Payera.Ask.Client` kütüphanesi bunu yapar (bkz. [Entegrasyon kılavuzu](ENTEGRASYON.md)). Java, Delphi, Python, Go, Node.js... ile entegre oluyorsanız bu belge yeterlidir.
 
@@ -12,11 +12,29 @@ Bu belge, Harici Satış Uygulaması (HSU) ile cihazdaki **Ara Satış Katmanı 
 |---|---|
 | Taşıma | TCP. HSU istemci, ASK sunucudur. |
 | Port | `9000` (TSM parametresi `SocketPort` ile değişebilir) |
-| Erişim | Varsayılan olarak yalnızca cihazın kendisinden. Yerel ağdan erişim için TSM'de `SocketLanEnabled = true` olmalı. |
+| Erişim | Varsayılan olarak yalnızca cihazın kendisinden. Yerel ağdan erişim için TSM'de `SocketLanEnabled = true` ve ASK 1.0.4 ya da üstü olmalı. |
 | USB kablo | `adb forward tcp:9000 tcp:9000`, ardından `127.0.0.1:9000`'e bağlanın. |
-| İstemci sayısı | Aynı anda **bir**. Yeni bağlantı eskisini kapatır. |
+| İstemci sayısı | Aynı anda **bir**. Yeni bağlantı, geçerli `HELLO` gönderdiği anda eskisini kapatır (ASK 1.0.3 ve üstü; öncesinde bağlandığı anda). |
+| `HELLO` süresi | Bağlanır bağlanmaz `HELLO` gönderin: **10 saniye** içinde geçerli `HELLO` gelmezse ASK bağlantıyı kapatır. `PING` bu süreyi uzatmaz. |
+| Hatalı lisans denemesi | Bir bağlantıda **5** retten sonra bağlantı kapatılır. Son bir dakikada ret varsa sonraki `HELLO` 0,5 ile 4 saniye arasında bekletilir. `LICENSE_INVALID` alınca döngüyle yeniden denemeyin. |
 | Boşta kalma | İstemciden **15 dakika** veri gelmezse ASK bağlantıyı kapatır. Bu süre en uzun işlemden (ödeme en çok 12 dk, gün sonu en çok 10 dk) uzundur: sonuç beklerken `PING` göndermek gerekmez. `PING` zararsızdır; kopan hattı erken fark etmek için 30 sn'de bir gönderebilirsiniz. ASK'nın gönderdiği ara olaylar bu süreyi sıfırlamaz. |
 | Bağlantı ömrü | Kalıcı. Her işlem için yeniden bağlanmayın. |
+
+### Cihazı ağda bulma (ASK 1.0.4)
+
+Cihazın IP'sini bilmiyorsanız aynı ağa **UDP 9001**'den sorun (port TSM ile değişmez). `SocketLanEnabled` açık cihaz, soruyu gönderen adrese tek paketle yanıt verir:
+
+```json
+{"Type":"DISCOVER"}
+```
+```json
+{"Type":"ASK_HERE","ProtocolVersion":2,"Serial":"123456789","Model":"DAKT-50","AskVersion":"1.0.9","SocketPort":9000}
+```
+
+- Soru en çok 512 bayttır; çerçeve (uzunluk ön eki) yoktur. Genel yayın adresine ve alt ağın yayın adresine gönderin; bazı Wi-Fi ağları yayını iletmez, orada adreslere tek tek sorun.
+- Aynı göndericiye 250 ms'de bir yanıt verilir. Paket kaybolabilir: soruyu birkaç kez, en az yarım saniye arayla yineleyin.
+- Cihazın IP'si yanıtın geldiği adrestir, bağlanılacak port `SocketPort`'tur. `Serial` ve `Model` bilinmiyorsa yanıtta bulunmaz.
+- Yanıt kimlik kanıtı değildir ve bağlanma izni vermez; bağlantı yine `HELLO` ile kurulur.
 
 ## 2. Çerçeve (tel biçimi)
 
@@ -98,7 +116,7 @@ Mesaj türleri TechPOS'un ECR sözleşmesindeki (`IECRPos`) metotları karşıla
 
 TechPOS'a aynı anda tek komut gider: bir ödeme ya da ekran açan komut (gün sonu, son fiş, kurtarma, menü, bakım) sürerken ikincisi `DEVICE_BUSY` alır. `STATUS`, `RESULT`, `CHECK_TRANSACTION`, `ACQUIRER_LIST` ve `PROPERTIES_INFO` ödeme sürerken de yanıtlanır.
 
-### Lisans ve riskli mesajlar
+### Lisans ve izinler
 
 `HELLO`, `PING`, `RESULT` ve `STATUS` protokol mesajıdır: lisansı doğrulanmış her istemciye yanıtlanır, lisansta yer almaz (ASK 1.0.7 ve üstü). Diğer her mesajın işlemi lisansınızın `Operations` listesinde olmalıdır. Listede yoksa:
 
@@ -110,7 +128,7 @@ TechPOS'a aynı anda tek komut gider: bir ödeme ya da ekran açan komut (gün s
 
 Ödeme işlemleri TechPOS'un 18 işlem türüdür. Yedisini TechPOS henüz istemeye açmadı: `POINTS_INQUIRY`, `VAR_INSTALLMENT_INQUIRY`, `ONLINE_IMPRINTER`, `NON_INSTALLABLE_SALE`, `FARMER_CARD_SALE`, `FARMER_CARD_CAMPAIGN_SALE`, `FARMER_CARD_INQUIRY`. Lisansınızda bulunsalar da `HELLO_OK.Operations`'ta yer almazlar; bu adlarla mesaj gönderilirse lisansa bakılmadan `ERROR NOT_SUPPORTED` döner (işlem başlamaz, çekim yok). TechPOS açtığında mesajları bu belgeye eklenir.
 
-**Riskli** mesajlar (kesinti kurtarma, POS menüsü, terminal bilgisi, kurulum ve bakım) TSM'de ayrıca işaretlidir: yalnızca lisans açıkça listelediğinde çalışır ve her çalışması TSM'de kayıt bırakır. Ödemeyle aynı cihaz kurallarına bağlıdırlar.
+Kesinti kurtarma, POS menüsü, terminal bilgisi, kurulum ve bakım mesajları yalnızca lisans açıkça listelediğinde çalışır ve her çalışması TSM'de kayıt bırakır. Ödemeyle aynı cihaz kurallarına bağlıdırlar.
 
 ```json
 {"Type":"KEY_EXCHANGE","MessageId":"16"}
@@ -123,7 +141,7 @@ TechPOS'a aynı anda tek komut gider: bir ödeme ya da ekran açan komut (gün s
 `POWER_CUT_RECOVERY`'nin `COMMAND_RESULT`'ı TechPOS'un işlem yanıtını `Pos` alanında taşır.
 
 ```json
-{"Type":"PROPERTIES_INFO","MessageId":"14","PaymentSerialNo":"PAX0001","MerchantNo":"000000001","TerminalNo":"TP106559",
+{"Type":"PROPERTIES_INFO","MessageId":"14","PaymentSerialNo":"PMR000000001","MerchantNo":"000000001","TerminalNo":"TP000001",
  "BatchNo":"000042","AppVersion":"01.02.00","ContractVersion":10,"PaymentSerialNoAvailable":true,"KeysLoaded":true,
  "ParamsLoaded":true,"SetupComplete":true,"LastEndOfDayDate":"20261119183000","LastParamDownloadDate":null,"Mode":"ECR"}
 ```
@@ -134,7 +152,7 @@ TechPOS'a aynı anda tek komut gider: bir ödeme ya da ekran açan komut (gün s
 {"Type":"HELLO","MessageId":"h","ProtocolVersion":2,"ClientId":"acme-pos","LicenseKey":"..."}
 ```
 ```json
-{"Type":"HELLO_OK","MessageId":"h","DeviceSerial":"PAX123456","ProtocolVersion":2,
+{"Type":"HELLO_OK","MessageId":"h","DeviceSerial":"123456789","ProtocolVersion":2,
  "Operations":["SALE","VOID","PRE_AUTH","PRE_AUTH_CLOSE","PRE_AUTH_VOID","PRE_AUTH_CANCEL","REFUND","REFUND_WITH_RRN",
                "INSTALLMENT","POINTS_SALE","VAR_INSTALLMENT","END_OF_DAY","PRINT_LAST_RECEIPT","CHECK_TRANSACTION",
                "ACQUIRER_LIST"]}
@@ -164,7 +182,7 @@ TechPOS'a aynı anda tek komut gider: bir ödeme ya da ekran açan komut (gün s
 
 `Description` ve `Metadata` TSM'ye giden işlem kaydına da yazıldığı için içlerine kart verisi ya da kişisel veri koymayın.
 
-Kontrol sırası: alanlar, lisans izni, aynı referans (`DUPLICATE_REFERENCE`, `IN_PROGRESS` ya da saklı sonuç), asıl işlem, cihazın hizmette olması, TechPOS bağlantısı, TechPOS kurulumu, tek şerit (`DEVICE_BUSY`). Ödeme komutuna dönen `ERROR`, işlemin hiç başlamadığı anlamına gelir; çekim yoktur.
+Kontrol sırası: `SaleType`, lisans izni, diğer alanlar, aynı referans (`DUPLICATE_REFERENCE`, `IN_PROGRESS` ya da saklı sonuç), asıl işlem, cihazın hizmette olması, TechPOS bağlantısı, TechPOS kurulumu, tek şerit (`DEVICE_BUSY`). Ödeme komutuna dönen `ERROR` bu isteğin işlenmediği anlamına gelir. Üç kodda yine de çekim olabilir: `INTERNAL_ERROR`, `IN_PROGRESS`, `DUPLICATE_REFERENCE` (§6).
 
 ### SALE — satış ve ön provizyon
 
@@ -183,7 +201,7 @@ Kontrol sırası: alanlar, lisans izni, aynı referans (`DUPLICATE_REFERENCE`, `
 
 ```json
 {"Type":"SALE","MessageId":"2","Reference":"FIS-000123","Amount":12550,"SaleType":"INSTALLMENT","Installment":3,"Timeout":45}
-{"Type":"SALE","MessageId":"3","Reference":"OTEL-501","Amount":500000,"SaleType":"OPEN_PRE_AUTH","AcquirerId":"0062",
+{"Type":"SALE","MessageId":"3","Reference":"OTEL-501","Amount":500000,"SaleType":"OPEN_PRE_AUTH","AcquirerId":"0002",
  "Description":"Oda 214","Metadata":{"Kasa":"Resepsiyon"}}
 {"Type":"SALE","MessageId":"4","Reference":"OTEL-501-K","Amount":420000,"SaleType":"CLOSE_PRE_AUTH","OriginalReference":"OTEL-501"}
 ```
@@ -228,7 +246,7 @@ TechPOS'un `IPosCallback.onStatus` bildirimleri. `Status` TechPOS'un `EcrStatus`
 | `STARTED` (0) | İşlem başladı |
 | `PRESENT_CARD` (1) | Kart bekleniyor (`Stage`: `CARD_WAITING`) |
 | `PROCESSING` (2), `ONLINE` (3), `PRINTING` (4) | Hazırlanıyor, bankaya bağlanılıyor, fiş basılıyor (`Stage`: `PROCESSING`) |
-| `SELECT_APPLICATION` (5) … `CIFTCI_CREDIT` (10) | Cihazda açık ekran: uygulama, banka, puan, bölüm, müşteri onayı, Çiftçi Kart |
+| `SELECT_APPLICATION` (5), `SELECT_ACQUIRER` (6), `SELECT_POINTS` (7), `SELECT_DEPARTMENT` (8), `ONLINE_CONFIRMATION` (9), `CIFTCI_CREDIT` (10) | Cihazda açık ekran: sırasıyla kart uygulaması, banka, puan, bölüm seçimi, müşteri onayı, Çiftçi Kart |
 | `CHIP_READ_FAILED` (11), `CONTACTLESS_LIMIT_EXCEEDED` (12), `USE_CHIP_INTERFACE` (13) | Kart başka okuyucuya yönlendiriliyor |
 | `PIN_ENTRY` (14), `PIN_ENTERED` (15), `BYPASS_PIN` (25) | Şifre adımı |
 | `CARD_REMOVED` (16) | Kart okunurken çekildi |
@@ -249,10 +267,10 @@ Tanımadığınız `Status` değerinde `Message`'ı gösterin.
  "ErrorCode":null,"ErrorMessage":null,"Printed":true,"SlipText":null,
  "Pos":{"Approved":true,"Status":"STATUS_SUCCESS","ResponseCode":"00","ErrorCode":null,"Message":"ONAYLANDI",
         "Amount":12550,"Installment":3,"AuthCode":"123456","Rrn":"620906167424","Stan":"000045",
-        "ProcessNumber":"000123","BatchNo":"000042","BankReferenceNo":"0062620906167424","RefundBankReferenceNo":null,
+        "ProcessNumber":"000123","BatchNo":"000042","BankReferenceNo":"0002620906167424","RefundBankReferenceNo":null,
         "TransDateTime":"20261119105802","MaskedPan":"000000******1234","CardType":"C","OnusType":"O",
-        "IssuerId":"0062","AcquirerId":"0062","MerchantNo":"000000001","TerminalNo":"TP106559",
-        "PaymentSerialNo":"PAX0001","OperationCode":"C11","TransactionType":"sale","LoyaltyPointAmount":0,
+        "IssuerId":"0002","AcquirerId":"0002","MerchantNo":"000000001","TerminalNo":"TP000001",
+        "PaymentSerialNo":"PMR000000001","OperationCode":"C11","TransactionType":"sale","LoyaltyPointAmount":0,
         "ZNo":null,"RNo":null,"InvoiceNo":null,"TransactionUniqueId":"0192f0b2-...",
         "SlipType":"BOTH","CustomerSlip":"{\"lines\":[...]}","MerchantSlip":"{\"lines\":[...]}","Printed":true}}
 ```
@@ -286,9 +304,11 @@ Tanımadığınız `Status` değerinde `Message`'ı gösterin.
 | `TransDateTime` | İşlem zamanı, `yyyyMMddHHmmss` |
 | `MaskedPan`, `CardType`, `OnusType`, `IssuerId` | Maskeli kart no, `C` kredi / `D` banka kartı, `O` on-us, kartı veren banka |
 | `AcquirerId`, `MerchantNo`, `TerminalNo`, `PaymentSerialNo` | İşlemi yapan banka, işyeri no, terminal no, GİB seri no |
-| `OperationCode`, `TransactionType` | BKM işlem kodu (`C11`: çip, online, şifresiz); TechPOS'un işlem türü (`sale`, `cancel`, `refundWithRRN`...) |
+| `OperationCode`, `TransactionType` | BKM işlem kodu (`C11`: çip, online, şifresiz); TechPOS'un işlem türü (aşağıda) |
 | `ZNo`, `RNo`, `InvoiceNo`, `TransactionUniqueId` | İstekteki adisyon ve ASK'nın işlem kimliği, TechPOS'un geri döndürdüğü haliyle |
-| `SlipType`, `CustomerSlip`, `MerchantSlip`, `Printed` | Üretilen nüshalar (`NO_SLIP`, `MERCHANT`, `CUSTOMER`, `BOTH`), ÖKC serbest fiş gövdesi olarak müşteri ve işyeri fişi, fişi cihaz bastı mı |
+| `SlipType`, `CustomerSlip`, `MerchantSlip`, `Printed` | Üretilen nüshalar (`NO_SLIP`, `MERCHANT`, `CUSTOMER`, `BOTH`), cihaz serbest fiş gövdesi olarak müşteri ve işyeri fişi, fişi cihaz bastı mı |
+
+`Pos.TransactionType` değerleri: `sale`, `cancel`, `preAuthorization`, `preAuthorizationClose`, `preAuthorizationCancel` (açık batch'teki ön provizyonun ya da kapamasının iptali), `offBatchPreAuthorizationCancel`, `refund`, `refundWithRRN`, `loyaltyInstallment` (taksitli satış), `loyaltyPointsUsage`, `lateChargeInstallment` (vade farklı taksit). Cihaz menüsünden yapılmış işlemlerin sorgusunda başka adlar da gelebilir; tanımadığınız adı olduğu gibi saklayın.
 
 | Status | Para çekildi mi | Kasiyere |
 |---|---|---|
@@ -302,18 +322,18 @@ Tanımadığınız `Status` değerinde `Message`'ı gösterin.
 
 `PENDING`'i ayrıca ele alın; tanımadığınız diğer `Status` değerlerini `UNKNOWN` gibi ele alın.
 
-**TechPOS bilgileri.** Kart numarası (maskeli), kart türü, banka, işyeri ve terminal numarası, RRN, STAN, işlem ve batch numarası, işlem kodu, müşteri ve işyeri fişi, adisyon alanları `Pos` bloğundadır (ASK 0.2.3). Açık kart numarası hiçbir mesajda yoktur.
+**TechPOS bilgileri.** Kart numarası (maskeli), kart türü, banka, işyeri ve terminal numarası, RRN, STAN, işlem ve batch numarası, işlem kodu, müşteri ve işyeri fişi, adisyon alanları `Pos` bloğundadır. Açık kart numarası hiçbir mesajda yoktur.
 
 **SlipText.** Fişi harici uygulama basıyorsa (TSM'de `PrintOwner` 2) TechPOS fişi basmaz, ASK müşteri nüshasını `SlipText` ile düz metin satırları olarak verir:
 
 ```json
-"SlipText":["   ÖRNEK MAĞAZA","KART NO      454360******1234","TUTAR          45,50 TL"]
+"SlipText":["   ÖRNEK MAĞAZA","KART NO      000000******1234","TUTAR          45,50 TL"]
 ```
 
 - Her satırı olduğu gibi, düz metin olarak basın. Satırlar boşlukla hizalıdır, sağdaki boşluk kırpılmıştır; yazı tipi ve kalınlık bilgisi ile görsel (logo) satırları atılmıştır.
 - Veri beklenen biçimde değilse ASK ham veriyi tek elemanlı dizi olarak verir. Satır biçimi ileride genişleyebilir: tanımadığınız alanları yok sayın.
 - `PrintOwner` 1 (cihaz basar) ya da 3 (kimse basmaz) ise, TechPOS fiş verisi döndürmediyse ve `PENDING` yanıtında `SlipText` `null`'dır. İşyeri nüshası gelmez.
-- Fişin üzerinde TechPOS'un bastığı bilgiler (maskeli kart numarası, onay kodu, işyeri ve terminal numarası) bulunur; aynı bilgiler ayrı alan olarak `Pos` içindedir. `Pos.CustomerSlip` ve `Pos.MerchantSlip` fişi ÖKC serbest fiş gövdesi olarak her `PrintOwner`'da taşır.
+- Fişin üzerinde TechPOS'un bastığı bilgiler (maskeli kart numarası, onay kodu, işyeri ve terminal numarası) bulunur; aynı bilgiler ayrı alan olarak `Pos` içindedir. `Pos.CustomerSlip` ve `Pos.MerchantSlip` fişi cihaz serbest fiş gövdesi olarak her `PrintOwner`'da taşır.
 
 ### RESULT sorgusu
 
@@ -375,7 +395,7 @@ Yanıt `RESULT`'ın 17 alanıdır; `Pos` TechPOS'un sorgu yanıtıdır (işlem b
  "Message":null,"Printed":true,"Pos":{"Approved":true,"Rrn":"620906167424","CustomerSlip":"{\"lines\":[...]}","...":"..."}}
 ```
 
-`CopyType`: 0 iki nüsha, 1 müşteri, 2 işyeri; başka değer `INVALID_REQUEST`. Yanıt sonucu ve TechPOS'un yeniden bastığı işlemin yanıtını (`Pos`, fiş verisiyle) taşır. `ResultCode` için bkz. §5 "Lisans ve riskli mesajlar".
+`CopyType`: 0 iki nüsha, 1 müşteri, 2 işyeri; başka değer `INVALID_REQUEST`. Yanıt sonucu ve TechPOS'un yeniden bastığı işlemin yanıtını (`Pos`, fiş verisiyle) taşır. `ResultCode` için bkz. §5 "Lisans ve izinler".
 
 ### ACQUIRER_LIST
 
@@ -384,7 +404,7 @@ Yanıt `RESULT`'ın 17 alanıdır; `Pos` TechPOS'un sorgu yanıtıdır (işlem b
 ```
 ```json
 {"Type":"ACQUIRER_LIST","MessageId":"15","Approved":true,"Status":"STATUS_SUCCESS","Message":null,
- "Acquirers":[{"AcquirerId":"0062","Name":"Garanti BBVA","TerminalNo":["TP106559"],"MerchantNo":"000000001","IsDefault":true,"IsActive":true}]}
+ "Acquirers":[{"AcquirerId":"0002","Name":"Örnek Banka A","TerminalNo":["TP000001"],"MerchantNo":"000000001","IsDefault":true,"IsActive":true}]}
 ```
 
 TechPOS'un yanıtı olduğu gibi döner. Etkin olmayan banka da listelenir (`IsActive: false`); ödeme için seçtirmeyin. `Approved` false ise liste alınamamıştır; neden `Message`'dadır.
@@ -396,18 +416,19 @@ TechPOS'un yanıtı olduğu gibi döner. Etkin olmayan banka da listelenir (`IsA
 ```
 ```json
 {"Type":"STATUS","MessageId":"17","Available":true,"Busy":false,"PosConnected":true,"Mode":1,"OutOfServiceReason":null,
- "License":{"ValidTo":"2026-12-31","DaysLeft":39,"InGrace":false},"AppVersion":"0.2.3"}
+ "License":{"ValidTo":"2026-12-31","DaysLeft":39,"InGrace":false},"AppVersion":"1.0.9","PaymentSerialNo":"PMR000000001"}
 ```
 
 | Alan | Anlamı |
 |---|---|
-| `Available` | Cihaz hizmette ve ödeme uygulaması hazır. ASK'nın kendi yürüttüğü ödeme ya da komut bunu `false` yapmaz. |
+| `Available` | Cihaz hizmette ve ödeme uygulaması hazır. ASK'nın kendi yürüttüğü ödeme ya da komut bunu `false` yapmaz; launcher'ın bildirdiği meşguliyet (ör. güncelleme kurulumu) yapar. |
 | `Busy` | TechPOS'ta bir ödeme ya da komut sürüyor. |
 | `PosConnected` | Cihazdaki ödeme uygulamasına (TechPOS) bağlı mı. |
 | `Mode` | 1 hizmette, 2 hizmet dışı, 3 meşgul, 4 güvenlik kilidi. |
-| `OutOfServiceReason` | Kip 1 ve 3'te `null`. Kip 2'de `POS_DOWN` (TechPOS bağlı değil ya da kurulumu tamam değil) ya da launcher'ın verdiği `STATUS`, `MERCHANT`, `COMMAND`, `NTP`, `SAFE_MODE`, `NOT_ENROLLED`. Kip 4'te launcher'ın nedeni ya da `null`. |
+| `OutOfServiceReason` | Kip 1 ve 3'te `null`. Kip 2'de `POS_DOWN` (TechPOS bağlı değil ya da kurulumu tamam değil) `TAMPERED` (ASK'nın bütünlüğü doğrulanamadı) ya da launcher'ın verdiği neden: `STATUS`, `MERCHANT`, `COMMAND`, `NTP`, `SAFE_MODE`, `NOT_ENROLLED`, `UPDATING`, `SERVICE_MODE` (cihaz yetkili servis modunda ya da servis ekranı açık), `NO_OWNER`, `KEY_REJECTED`, `APP_MISSING`, `ASK_DOWN`. Yeni neden eklenebilir; tanımadığınızı olduğu gibi gösterin. Kip 4'te launcher'ın nedeni ya da `null`. |
 | `License` | `ValidTo`: oturumdaki lisansın bitiş günü (`yyyy-MM-dd`); `DaysLeft`: bitiş gününe kalan tam gün. İkisi de tolerans günlerini katmaz, süresiz lisansta ikisi de `null`. Bitiş günü geçmiş ama tolerans süresi sürüyorsa (istekler kabul ediliyor) `DaysLeft` 0 ve `InGrace` `true`. |
 | `AppVersion` | ASK'nın sürümü. |
+| `PaymentSerialNo` | Cihazın TSM'deki ödeme seri numarası; tanımlı değilse `null`. `HELLO_OK.DeviceSerial` cihazın kendi seri numarasıdır. |
 
 **Yeni ödeme kabul edilir mi:** `Available && !Busy`.
 
@@ -428,7 +449,10 @@ TechPOS'un yanıtı olduğu gibi döner. Etkin olmayan banka da listelenir (`IsA
 {"Type":"ERROR","MessageId":"2","Code":"DEVICE_BUSY","Message":"Cihazda başka bir işlem yürüyor"}
 ```
 
-`Message` geliştirici içindir; son kullanıcıya `Code`'a göre kendi metninizi gösterin. Bir ödeme komutuna dönen `ERROR`, **işlemin hiç başlamadığı** anlamına gelir; çekim yoktur.
+`Message` geliştirici içindir; son kullanıcıya `Code`'a göre kendi metninizi gösterin. Bir ödeme komutuna dönen `ERROR`, **bu isteğin işlenmediği** anlamına gelir ve çekim yoktur; üç kod dışında:
+
+- `INTERNAL_ERROR`: işlem başlamış olabilir. `RESULT` ile sonucu sorun.
+- `IN_PROGRESS`, `DUPLICATE_REFERENCE`: aynı referanslı **önceki** işlem sürüyor ya da yapılmış. Önce onun sonucunu sorun.
 
 ## 6. Hata kodları
 
@@ -450,10 +474,11 @@ TechPOS'un yanıtı olduğu gibi döner. Etkin olmayan banka da listelenir (`IsA
 | `ORIGINAL_NOT_FOUND` | Asıl işlem yok ya da türü uymuyor | Referansı kontrol edin |
 | `ORIGINAL_NOT_APPROVED` | Asıl işlem onaylanmamış | — |
 | `DEVICE_BUSY` | Başka bir ödeme ya da komut sürüyor | Bitmesini bekleyin |
-| `DEVICE_UNAVAILABLE` | Cihaz hizmet dışı ya da güvenlik kilidinde (ödeme ve dört terminal komutu); TechPOS bağlı değil; TechPOS kurulumu tamam değil (ödeme, gün sonu, son fiş); TechPOS komut sürerken gitti (gün sonu, son fiş; sonuç belirsiz) | `STATUS` ile kipi ve nedeni okuyun; cihazı kontrol edin |
-| `POS_TIMEOUT` | TechPOS gün sonu ya da son fiş komutuna 10 dakikada yanıt vermedi | Cihazı kontrol edip yeniden deneyin |
+| `DEVICE_UNAVAILABLE` | Cihaz hizmet dışı ya da güvenlik kilidinde (ödeme, bütün terminal komutları ve TechPOS sorguları); TechPOS bağlı değil; TechPOS kurulumu tamam değil (ödeme, gün sonu, son fiş); TechPOS terminal komutu sürerken gitti (sonuç belirsiz) | `STATUS` ile kipi ve nedeni okuyun; cihazı kontrol edin |
+| `POS_TIMEOUT` | TechPOS ekran açan terminal komutuna (gün sonu, son fiş, kurtarma, menü, bakım) 10 dakikada yanıt vermedi | Komut çalışmış olabilir: cihazı kontrol edin, sonra yeniden deneyin |
+| `INTERNAL_ERROR` | ASK isteği işlerken beklenmeyen bir hata aldı (ASK 1.0.3) | **Ödemede çekim yapılmış olabilir**: yeni ödeme açmayın, `RESULT` ile sonucu sorun |
 
-`CHECK_TRANSACTION` ve `ACQUIRER_LIST` yalnızca okur: hizmet dışı ya da kilitli cihazda ve TechPOS bağlı değilken `DEVICE_UNAVAILABLE` alır, TechPOS kurulumu eksikken yanıtlanır.
+`CHECK_TRANSACTION`, `ACQUIRER_LIST` ve `PROPERTIES_INFO` yalnızca okur: hizmet dışı ya da kilitli cihazda ve TechPOS bağlı değilken `DEVICE_UNAVAILABLE` alır, TechPOS kurulumu eksikken yanıtlanır.
 
 `RESULT.ErrorCode` bunlardan ayrıdır ve işlemin sonucunu açıklar: `NOT_SENT`, `POS_NOT_REACHED` (çekim yok), `RESULT_UNKNOWN` (belirsiz) ya da TechPOS'un veya bankanın kodu.
 
@@ -463,16 +488,39 @@ Mesajlar her kanalda aynı JSON'dur. Hangi kanalların açık olduğuna TSM kara
 
 **Bluetooth** (kanal 8): RFCOMM, seri port profili (SPP) UUID'si `00001101-0000-1000-8000-00805F9B34FB`. Çerçeve, mesajlar ve tek istemci kuralı soket kanalındakiyle aynıdır (§2). Cihaz bir kez eşleştirilir (Android Ayarlar'dan görünür yapılır, HSU eşleşir); varsayılan olarak yalnızca eşleşmiş cihazdan şifreli bağlantı kabul edilir. Windows eşleşmiş cihaza bir COM portu açar ("Diğer Bluetooth seçenekleri → COM bağlantı noktaları", **Giden** port), macOS `/dev/cu.<cihaz adı>`; o porta çerçeveleri yazıp okumanız yeterlidir.
 
-**Yerel REST** (port `RestPort`, varsayılan 9200): her istek kendi oturumudur. `POST /v1/messages`, başlıklar `Content-Type: application/json`, `X-Client-Id`, `X-License-Key`; gövde tek bir ASK mesajıdır, `HELLO` göndermek gerekmez (ASK örtük `HELLO`'yu sürüm 2 ile yapar). Yanıt `200 {"Reply": {...}, "Events": [...]}`. Örtük `HELLO` reddedilirse (`LICENSE_INVALID`, `LICENSE_EXPIRED`, `CHANNEL_DISABLED`) HTTP 401 döner, neden `Reply.Code`'dadır. Lisansta olmayan işlemin reddi HTTP 200 ve `Reply.Code: OPERATION_NOT_ALLOWED` ile döner. 401'de `Reply.MessageId` ASK'nın örtük HELLO'sunun kimliğidir (`"hello"`), isteğinizinki değil. Ara olaylar (`Events`) canlı gelmez, son yanıtla birlikte gelir; ödeme yanıtı en çok 15 dakika beklenir (süre dolarsa 504, ödeme sürer, sonucu `RESULT` ile sorun). `GET /v1/health` lisans istemez.
+**Yerel REST** (port `RestPort`, varsayılan 9200): her istek kendi oturumudur. `POST /v1/messages`, başlıklar `Content-Type: application/json`, `X-Client-Id`, `X-License-Key`; gövde tek bir ASK mesajıdır, `HELLO` göndermek gerekmez (ASK örtük `HELLO`'yu sürüm 2 ile yapar). Yanıt `200 {"Reply": {...}, "Events": [...]}`. Örtük `HELLO` reddedilirse (`LICENSE_INVALID`, `LICENSE_EXPIRED`, `CHANNEL_DISABLED`) HTTP 401 döner, neden `Reply.Code`'dadır. Lisansta olmayan işlemin reddi HTTP 200 ve `Reply.Code: OPERATION_NOT_ALLOWED` ile döner. 401'de `Reply.MessageId` ASK'nın örtük HELLO'sunun kimliğidir (`"hello"`), isteğinizinki değil. Ara olaylar (`Events`) canlı gelmez, son yanıtla birlikte gelir; ödeme yanıtı en çok 15 dakika beklenir (süre dolarsa 504, ödeme sürer, sonucu `RESULT` ile sorun). `GET /v1/health` lisans istemez, `200 {"Status":"UP"}` döner.
 
 ```
 curl -s -H "Content-Type: application/json" -H "X-Client-Id: acme" -H "X-License-Key: ..." \
      -d '{"Type":"SALE","MessageId":"m-1","Reference":"MBUS-1","Amount":4550}' http://127.0.0.1:9200/v1/messages
 ```
 
+HTTP katmanının hataları `{"Code","Message"}` gövdesiyle gelir (`Reply` yoktur):
+
+| HTTP | Code | Ne zaman |
+|---|---|---|
+| 400 | `INVALID_MESSAGE`, `BAD_REQUEST` | Gövde tek bir JSON nesnesi değil ya da 32 düzeyden derin; HTTP isteği bozuk |
+| 403 | `FORBIDDEN` | İstek `Origin` başlığı taşıyor (tarayıcı) ya da `Host` bir ad: adres olarak cihazın IP'sini, `127.0.0.1`'i ya da `localhost`'u kullanın |
+| 404, 405 | `NOT_FOUND`, `METHOD_NOT_ALLOWED` | Adres ya da yöntem yanlış. Bu `NOT_FOUND`'u `Reply` içindeki "bu referansla işlem yok" ile karıştırmayın |
+| 408 | `REQUEST_TIMEOUT` | İstek 10 saniyede tamamlanmadı; işlenmedi |
+| 411, 413, 415 | `LENGTH_REQUIRED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | `Content-Length` yok (parçalı gönderim kabul edilmez), gövde 64 KB'tan büyük, `Content-Type` `application/json` (UTF-8) değil |
+| 431 | `HEADER_TOO_LARGE` | İstek başlıkları 8 KB'tan büyük |
+| 500 | `INTERNAL_ERROR` | Beklenmeyen hata. **Ödemede çekim yapılmış olabilir**, sonucu `RESULT` ile sorun |
+| 503 | `BUSY` | Aynı anda en çok 4 bağlantı sunulur; biraz sonra yeniden deneyin |
+| 504 | `TIMEOUT` | Son yanıt 15 dakikada gelmedi. **Ödeme sürüyor olabilir**, sonucu `RESULT` ile sorun |
+
+Lisansı reddedilen isteğin 401 yanıtı 0,5 ile 4 saniye arasında bekletilir.
+
 **AIDL** (cihazdaki Android uygulaması): `ISaleLayer.getProtocolVersion()` 2 döner. Lisans tek başına yetmez: çağıran uygulamanın imza sertifikasının SHA-256 özeti lisansın `AppSignatures` listesinde olmalıdır. Liste boşsa `CHANNEL_DISABLED`, imza listede yoksa `LICENSE_INVALID`.
 
 AIDL kurulumu: `samples/android/aidl/` altındaki `ISaleLayer.aidl` ve `ISaleLayerCallback.aidl` dosyalarını projenize aynı paket yoluyla kopyalayın, servise `Intent("com.payera.ask.channel.SALE_LAYER").setPackage("com.payera.ask")` ile bağlanın, Android 11+ için manifeste `<queries><package android:name="com.payera.ask" /></queries>` ekleyin. Her `send()` tek bir JSON mesajıdır (çerçeve yok); yanıtlar ve ara olaylar geri çağrıya gelir, oturum geri çağrı nesnesine bağlıdır (önce `HELLO`). Kotlin örneği: `samples/android/SaleLayerClient.kt`.
+
+AIDL oturumunun kuralları:
+
+- Tek bir geri çağrı nesnesi kullanın. Bir uygulamanın en çok 4 oturumu olur; sınır dolunca en uzun süredir sessiz olan oturumu kapatılır, kapatılamıyorsa `DEVICE_BUSY` döner. Yanıtı beklenen en çok 32 mesaj sıraya girer.
+- `HELLO` 10 saniye içinde gelmelidir. Oturum kapatılınca `MessageId`'siz `NOT_AUTHENTICATED` gelir: yeniden `HELLO` gönderin.
+- ASK açılırken gelen mesaj `DEVICE_UNAVAILABLE` alır: birkaç saniye sonra yeniden deneyin.
+- Mesaj en çok 65 536 karakterdir; büyüğü `MessageId`'siz `INVALID_MESSAGE` alır.
 
 **Örnek kodlar.** Bağımlılıksız, simülatöre karşı denenmiş istemciler: Node.js `samples/nodejs/ask-client.mjs` (soket ve REST), Java `samples/java/AskClientExample.java` (soket ve REST). .NET için `Payera.Ask.Client` kütüphanesi (.NET 8+ ve .NET Framework 4.6.2+). Kendi dilinizde yazarken: uzunluk ön eki **bayt** sayısıdır, okuma döngüyle tamamlanır, yanıtlar `MessageId` ile eşlenir; Bluetooth'ta işletim sisteminin eşleşmiş cihaza açtığı seri porta (Windows COM, macOS `/dev/cu.*`) aynı çerçeveler yazılıp okunur.
 

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.0
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 //
@@ -121,8 +121,15 @@ public class AskClientExample {
         // RESULT {"Reference": ..., "Wait": 20} ile aynı referansın sonucunu sorun.
     }
 
-    /** Sonucu kasiyere anlatır. ERROR: işlem başlamadı. UNKNOWN: para çekilmiş olabilir, mutabakat yapın. */
+    /** Sonucu kasiyere anlatır. ERROR: işlem başlamadı (aşağıdaki üç kod dışında). UNKNOWN: para çekilmiş olabilir, mutabakat yapın. */
     static void show(String result) {
+        String code = text(result, "Code");
+        if ("ERROR".equals(text(result, "Type"))
+                && ("INTERNAL_ERROR".equals(code) || "IN_PROGRESS".equals(code) || "DUPLICATE_REFERENCE".equals(code))) {
+            // Çekim yapılmış olabilir: yeni ödeme açmayın, aynı referansın sonucunu RESULT ile sorun.
+            System.out.println("Sonuç belli değil, sorgulayın: " + code + " " + text(result, "Message"));
+            return;
+        }
         if ("ERROR".equals(text(result, "Type"))) {
             System.out.println("İşlem yapılmadı: " + text(result, "Code") + " " + text(result, "Message"));
             return;

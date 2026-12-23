@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------
-//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.3
+//  Payera ASK Örnek Harici Satış Uygulaması · Sürüm 1.0.4
 //  PAYERA FİNANSAL TEKNOLOJİ ÇÖZÜMLERİ A.Ş. ürünüdür. Bu bir örnek uygulamadır.
 // ---------------------------------------------------------------------------------
 
@@ -12,7 +12,7 @@ using Payera.Ask.Simulator;
 namespace Payera.Ask.Client.Tests;
 
 /// <summary>
-/// Tel biçiminin protokol 2 (ASK 0.2.0) kuralları; kütüphanenin artık göndermediği mesajlar dahil. Simülatöre ham
+/// Tel biçiminin protokol 2 kuralları; kütüphanenin artık göndermediği mesajlar dahil. Simülatöre ham
 /// JSON çerçeveleriyle konuşulur: .NET dışı bir entegratörün göreceği budur.
 /// </summary>
 public sealed class ProtocolTests : IAsyncLifetime
@@ -76,7 +76,7 @@ public sealed class ProtocolTests : IAsyncLifetime
     [InlineData("INSTALL_TERMINAL")]
     public async Task Risky_messages_run_when_the_license_lists_them(string type)
     {
-        // Geliştirme lisansı 28 işlemin hepsini taşır: riskli mesaj çalışır.
+        // Geliştirme lisansı 28 işlemin hepsini taşır: bakım mesajı çalışır.
         await using var wire = await Wire.HelloAsync(_port);
 
         var reply = await wire.AskAsync($$"""{"Type":"{{type}}","MessageId":"k-1"}""");
@@ -238,7 +238,7 @@ public sealed class ProtocolTests : IAsyncLifetime
         // TechPOS'un yanıtı olduğu gibi; kart numarası maskeli.
         var pos = reply["Pos"]!.AsObject();
         Assert.True((bool?)pos["Approved"]);
-        Assert.Equal("454360******1234", (string?)pos["MaskedPan"]);
+        Assert.Equal("000000******1234", (string?)pos["MaskedPan"]);
         Assert.Equal((string?)reply["TransactionId"], (string?)pos["TransactionUniqueId"]);
         Assert.NotNull((string?)pos["Rrn"]);
         Assert.NotNull((string?)pos["CustomerSlip"]);
@@ -308,7 +308,7 @@ public sealed class ProtocolTests : IAsyncLifetime
         var banks = await wire.AskAsync("""{"Type":"ACQUIRER_LIST","MessageId":"a"}""");
 
         Assert.Equal(
-            ["Type", "MessageId", "Available", "Busy", "PosConnected", "Mode", "OutOfServiceReason", "License", "AppVersion"],
+            ["Type", "MessageId", "Available", "Busy", "PosConnected", "Mode", "OutOfServiceReason", "License", "AppVersion", "PaymentSerialNo"],
             status.Select(p => p.Key).ToArray());
         Assert.Equal(["ValidTo", "DaysLeft", "InGrace"], status["License"]!.AsObject().Select(p => p.Key).ToArray());
         Assert.Equal("STATUS_SUCCESS", (string?)banks["Status"]);
@@ -324,6 +324,74 @@ public sealed class ProtocolTests : IAsyncLifetime
         var reply = await wire.AskAsync("""{"Type":"PING","MessageId":"x","Metadata":""" + new string('[', 40) + new string(']', 40) + "}");
 
         Assert.Equal("INVALID_MESSAGE", (string?)reply["Code"]);
+    }
+
+    [Fact]
+    public async Task A_new_connection_replaces_the_client_only_after_a_valid_hello()
+    {
+        await using var till = await Wire.HelloAsync(_port);
+        await using var stranger = await Wire.OpenAsync(_port);
+        await stranger.AskAsync("""{"Type":"PING","MessageId":"p"}""");
+
+        // Lisanssız bağlantı kasayı düşürmez.
+        Assert.Equal("STATUS", (string?)(await till.AskAsync("""{"Type":"STATUS","MessageId":"s1"}"""))["Type"]);
+
+        await using var second = await Wire.HelloAsync(_port);
+        await Assert.ThrowsAnyAsync<IOException>(() => till.AskAsync("""{"Type":"STATUS","MessageId":"s2"}"""));
+    }
+
+    [Fact]
+    public async Task Five_refused_licenses_close_the_connection()
+    {
+        await using var wire = await Wire.OpenAsync(_port);
+        const string wrong = """{"Type":"HELLO","MessageId":"h","ProtocolVersion":2,"ClientId":"dev","LicenseKey":"yanlis"}""";
+
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal("LICENSE_INVALID", (string?)(await wire.AskAsync(wrong))["Code"]);
+        }
+
+        await Assert.ThrowsAnyAsync<IOException>(() => wire.AskAsync(wrong));
+    }
+
+    [Fact]
+    public async Task Connection_without_hello_is_closed()
+    {
+        var simulator = new AskSimulator(new SimulatorOptions { Port = 0, HelloTimeout = TimeSpan.FromMilliseconds(300) });
+        _ = simulator.RunAsync(_stop.Token);
+        await using var wire = await Wire.OpenAsync(await simulator.Listening);
+        await wire.AskAsync("""{"Type":"PING","MessageId":"p"}""");
+
+        await Task.Delay(700, Token);
+
+        await Assert.ThrowsAnyAsync<IOException>(() => wire.AskAsync("""{"Type":"PING","MessageId":"p2"}"""));
+    }
+
+    [Fact]
+    public async Task License_is_checked_before_the_fields_and_an_empty_license_allows_nothing()
+    {
+        var simulator = new AskSimulator(new SimulatorOptions { Port = 0, Operations = [] });
+        _ = simulator.RunAsync(_stop.Token);
+        await using var wire = await Wire.HelloAsync(await simulator.Listening);
+
+        var reply = await wire.AskAsync("""{"Type":"SALE","MessageId":"x","Reference":"X1","Amount":0,"SaleType":"INSTALLMENT","Installment":1}""");
+
+        Assert.Equal("OPERATION_NOT_ALLOWED", (string?)reply["Code"]);
+        Assert.Contains("INSTALLMENT", (string?)reply["Message"]);
+    }
+
+    [Fact]
+    public async Task Techpos_names_installments_and_pre_auth_voids_separately()
+    {
+        await using var wire = await Wire.HelloAsync(_port);
+        var installment = await wire.AskAsync("""{"Type":"SALE","MessageId":"1","Reference":"T1","Amount":9000,"Installment":3}""");
+        await wire.AskAsync("""{"Type":"SALE","MessageId":"2","Reference":"T2","Amount":9000,"SaleType":"OPEN_PRE_AUTH"}""");
+        var preAuthVoid = await wire.AskAsync("""{"Type":"VOID","MessageId":"3","Reference":"T3","OriginalReference":"T2"}""");
+        var saleVoid = await wire.AskAsync("""{"Type":"VOID","MessageId":"4","Reference":"T4","OriginalReference":"T1"}""");
+
+        Assert.Equal("loyaltyInstallment", (string?)installment["Pos"]!["TransactionType"]);
+        Assert.Equal("preAuthorizationCancel", (string?)preAuthVoid["Pos"]!["TransactionType"]);
+        Assert.Equal("cancel", (string?)saleVoid["Pos"]!["TransactionType"]);
     }
 
     /// <summary>Ham çerçeveyle konuşan en küçük istemci.</summary>

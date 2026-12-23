@@ -1,6 +1,6 @@
 # Cihaza bağlanma
 
-> Payera ASK Örnek Uygulama · Sürüm 1.0.3 · [Ana sayfa](../README.md)
+> Payera ASK Örnek Uygulama · Sürüm 1.0.4 · [Ana sayfa](../README.md)
 
 Örnek uygulamanın ya da kendi yazılımınızın gerçek bir Payera cihazına bağlanması için gerekenler ve bağlantı yolları: Wi-Fi / Ethernet, USB kablo, Bluetooth ve yerel REST.
 
@@ -9,7 +9,7 @@
 Gerçek cihaza bağlanmadan önce dört şey hazır olmalı. Cihazsız başlamak için 1 ve 2'yi beklemeden [simülatörle](UYGULAMA.md#simülatör-cihaz-olmadan-deneme) çalışabilirsiniz (`dev` / `dev-license`).
 
 1. **Lisans.** Payera her entegratöre bir **istemci kodu** (`ClientId`) ve **lisans anahtarı** (`LicenseKey`) verir ve lisansı TSM'de tanımlar. Lisansta şunlar belirlenir:
-   - `Operations`: izin verilen işlemler. Riskli komutlar (`AskOperations.Risky`) ayrıca açıkça listelenir. İşlem sonucu (`RESULT`) ve cihaz durumu (`STATUS`) lisans işlemi değildir, her zaman açıktır.
+   - `Operations`: izin verilen işlemler. Terminal bakım komutları (`AskOperations.Risky`) ayrıca açıkça listelenir. İşlem sonucu (`RESULT`) ve cihaz durumu (`STATUS`) lisans işlemi değildir, her zaman açıktır.
    - `Channels`: hangi bağlantı yollarından gelinebileceği (aşağıdaki kanal numaraları).
    - Geçerlilik tarihleri ve tolerans günleri.
 
@@ -50,7 +50,7 @@ new TcpTransport("192.168.1.50", 9000)
 ```
 
 - Bilgisayar ve cihaz aynı ağda olmalı.
-- ASK varsayılan olarak yalnızca cihazın kendisinden bağlantı kabul eder. Yerel ağdan erişim için cihazın TSM parametresinde **`SocketLanEnabled = true`** olmalı.
+- ASK varsayılan olarak yalnızca cihazın kendisinden bağlantı kabul eder. Yerel ağdan erişim için cihazın TSM parametresinde **`SocketLanEnabled = true`** olmalı ve ASK 1.0.4 ya da üstü kurulu olmalı.
 
 **IP yazmadan bulma (ASK 1.0.4+).** `AskDiscovery` aynı ağdaki ASK'lı cihazları bulur; örnek uygulamada "Ağda bul" düğmesidir:
 
@@ -61,7 +61,7 @@ var devices = await AskDiscovery.DiscoverAsync();          // yaklaşık 2,5 san
 foreach (var d in devices)
     Console.WriteLine($"{d.Model} {d.Serial}  {d.Host}:{d.SocketPort}  ASK {d.AskVersion}");
 
-var device = devices.Single(d => d.Serial == "845000210");
+var device = devices.Single(d => d.Serial == "123456789");
 await using var client = new AskClient(new TcpTransport(device.Host, device.SocketPort), credentials);
 ```
 

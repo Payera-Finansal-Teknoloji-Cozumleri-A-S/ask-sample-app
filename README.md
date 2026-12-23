@@ -1,6 +1,6 @@
 # Payera ASK Örnek Uygulama
 
-> **Sürüm 1.0.3** · Windows 64 bit · [Sürüm notları](CHANGELOG.md)
+> **Sürüm 1.0.4** · Windows 64 bit · [Sürüm notları](CHANGELOG.md)
 
 Kasa ya da satış yazılımınızı Payera POS cihazına bağlamak için gereken her şey burada: çalışan bir örnek uygulama, cihazın yerine geçen bir simülatör ve projenize ekleyeceğiniz .NET kütüphanesi.
 
@@ -12,8 +12,8 @@ Yazılımınız cihazdaki **Ara Satış Katmanı (ASK)** ile konuşur; satış, 
 
 | Paket | Kimler için | İçinde ne var |
 |---|---|---|
-| **[⬇ Uygulamayı indir](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64-uygulama.zip)** | Saha testi, deneme | Yalnızca uygulama. Kaynak kod yok. |
-| **[⬇ Tam paketi indir](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.3/AskSampleApp-1.0.3-win-x64.zip)** | Yazılım evleri | Uygulama, simülatör, kaynak kod, .NET kütüphanesi ve örnekler. |
+| **[⬇ Uygulamayı indir](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.4/AskSampleApp-1.0.4-win-x64-uygulama.zip)** | Saha testi, deneme | Yalnızca uygulama. Kaynak kod yok. |
+| **[⬇ Tam paketi indir](https://github.com/Payera-Finansal-Teknoloji-Cozumleri-A-S/ask-sample-app/releases/download/v1.0.4/AskSampleApp-1.0.4-win-x64.zip)** | Yazılım evleri | Uygulama, simülatör, kaynak kod, .NET kütüphanesi ve örnekler. |
 
 Kurulum gerekmez: zip'i açın, `AskSampleApp.exe`'ye çift tıklayın. Windows ilk açılışta "Windows kişisel bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır**'a basın.
 
@@ -40,14 +40,14 @@ Tutarın kuruşu sonucu belirler: `,51` red, `,52` zaman aşımı, `,53` müşte
 Üç şey gerekir:
 
 - **Lisans.** Payera'nın size verdiği istemci kodu ve lisans anahtarı.
-- **Güncel cihaz.** Cihazda ASK 0.2.3 ya da üstü kurulu olmalı.
+- **Güncel cihaz.** Wi-Fi / Ethernet için cihazda ASK 1.0.4 ya da üstü, USB kablo için 0.2.3 ya da üstü kurulu olmalı.
 - **Bağlantı.** Bilgisayar ve cihaz aynı ağdaysa Wi-Fi / Ethernet, değilse USB kablo. Wi-Fi / Ethernet için cihazın yerel ağa açılması gerekir; bunu Payera cihazın ayarlarından yapar. USB kablo için cihazda USB hata ayıklama açık olmalıdır.
 
 Adım adım anlatım: [Cihaza bağlanma](docs/BAGLANTI.md).
 
 ## Kendi yazılımınıza ekleyin
 
-.NET kullanıyorsanız `Payera.Ask.Client` kütüphanesini projenize ekleyin (.NET 8 ve üstü, .NET Framework 4.6.2 ve üstü). Bir satış birkaç satırdır:
+.NET kullanıyorsanız `Payera.Ask.Client` kütüphanesini projenize ekleyin (.NET 8 ve üstü, .NET Framework 4.6.2 ve üstü). Kütüphane bu depodadır: [`src/Payera.Ask.Client`](src/Payera.Ask.Client). Nasıl ekleneceği [Entegrasyon kılavuzunda](docs/ENTEGRASYON.md#1-kütüphaneyi-ekleyin). Bir satış birkaç satırdır:
 
 ```csharp
 using Payera.Ask.Client;
@@ -80,7 +80,7 @@ Başka bir dil mi kullanıyorsunuz? Java, Kotlin, Node.js, Delphi, Python ve di�
 | [Entegrasyon kılavuzu](docs/ENTEGRASYON.md) | Kendi yazılımınıza ekleme: kod örnekleri, hatalar, fiş |
 | [Protokol](docs/PROTOKOL.md) | .NET dışı diller için mesaj protokolü |
 | [Sorun giderme](docs/SORUN-GIDERME.md) | Sık karşılaşılan iletiler ve çözümleri |
-| [Geliştirme ve yayımlama](docs/GELISTIRME.md) | Kaynak koddan derleme, testler, yeni sürüm çıkarma |
+| [Geliştirme](docs/GELISTIRME.md) | Kaynak koddan derleme, testler, paket üretme |
 | [Sürüm notları](CHANGELOG.md) | Her sürümde ne değişti |
 
 ## Güncellemeler
@@ -89,14 +89,24 @@ Uygulama her açılışta yeni sürüm olup olmadığına bakar. Varsa neyin de�
 
 Paketi başkasına verecekseniz dosyayı değil bu sayfanın bağlantısını gönderin; böylece herkes güncel sürümü kullanır.
 
-## Destek
+## Destek ve iletişim
+
+| | |
+|---|---|
+| Web | [payera.com.tr](https://payera.com.tr/) |
+| E-posta | [info@payera.com.tr](mailto:info@payera.com.tr) |
+| Telefon | [0 216 848 1818](tel:+902168481818) |
 
 Bir sorunu Payera'ya iletirken iki şeyi ekleyin:
 
 - Uygulamanın sürümü (pencerenin sağ alt köşesinde yazar).
 - **Mesaj trafiği** sekmesinden **Kaydet** ile aldığınız dosya. Lisans anahtarınız bu dosyada gizlenmiştir.
 
-Sık karşılaşılan durumlar için önce [Sorun giderme](docs/SORUN-GIDERME.md) sayfasına bakın.
+Sık karşılaşılan durumlar için önce [Sorun giderme](docs/SORUN-GIDERME.md) sayfasına bakın. Güvenlik açıklarını herkese açık yazmayın; [Güvenlik](SECURITY.md) sayfasındaki yolu izleyin.
+
+## Lisans
+
+Kaynak kod [MIT lisansı](LICENSE) ile sunulur: kendi ürününüzde kullanabilir, değiştirebilir ve dağıtabilirsiniz. Payera adı ve logosu bu lisansın kapsamında değildir. Cihaza bağlanmak için gereken istemci kodunu ve lisans anahtarını Payera ayrıca verir.
 
 ---
 
